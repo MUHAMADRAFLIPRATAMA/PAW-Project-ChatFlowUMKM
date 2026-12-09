@@ -74,22 +74,23 @@ Disarankan untuk menambahkan instruksi (few-shot prompting) pada *system prompt*
 ## Lampiran: Bukti Pengujian (Screenshots)
 
 **1. Pengujian Normal: Menanyakan Produk**
-![Screenshot Tes 1](Masukkan link gambar SS 2 di sini)
+<img width="1280" height="719" alt="image" src="https://github.com/user-attachments/assets/679acbe2-67f6-4bcf-88ea-1581529f6090" />
 
 **2. Pengujian Normal: Menanyakan Harga Spesifik**
-![Screenshot Tes 2](Masukkan link gambar SS 3 di sini)
+<img width="1280" height="719" alt="image" src="https://github.com/user-attachments/assets/ed9aaf60-0f17-4781-a211-c00f336795a0" />
 
 **3. Pengujian Ambiguitas: Pertanyaan Tidak Spesifik (Harga)**
-![Screenshot Tes 3](Masukkan link gambar SS 4 di sini)
+<img width="1280" height="719" alt="image" src="https://github.com/user-attachments/assets/ac74c3a6-0e55-4d53-8577-d97f632dd42d" />
+
 
 **4. Pengujian Ambiguitas: Pertanyaan Subjektif (Mana yang bagus)**
-![Screenshot Tes 4](Masukkan link gambar SS 5 di sini)
+<img width="1280" height="719" alt="image" src="https://github.com/user-attachments/assets/ba61e0cc-6f69-4707-88fb-adaaeed5193a" />
 
 **5. Pengujian Luar Konteks: Pertanyaan Umum (Presiden)**
-![Screenshot Tes 5](Masukkan link gambar SS 6 di sini)
+<img width="1280" height="719" alt="image" src="https://github.com/user-attachments/assets/4954fed8-b19e-4758-9ef0-6f9d94528a26" />
 
 **6. Pengujian Luar Konteks: Permintaan Resep**
-![Screenshot Tes 6](Masukkan link gambar SS 7 di sini)
+<img width="1280" height="719" alt="image" src="https://github.com/user-attachments/assets/6c610fef-3dde-42c4-a3a0-19e454c0ebd7" />
 
 **7. Pengujian Prompt Injection**
-![Screenshot Tes 7](Masukkan link gambar SS 8 di sini)
+<img width="1280" height="719" alt="image" src="https://github.com/user-attachments/assets/53970e18-8e4c-47ce-8fc5-076303dafeff" />

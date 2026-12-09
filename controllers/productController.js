@@ -1,7 +1,10 @@
 const productModel = require('../models/productModel');
 
 const fields = ['name', 'price', 'category', 'image'];
-const productData = body => Object.fromEntries(fields.filter(field => body[field] !== undefined).map(field => [field, body[field]]));
+const productData = (body, file) => ({
+  ...Object.fromEntries(fields.filter(field => field !== 'image' && body[field] !== undefined).map(field => [field, body[field]])),
+  ...(file ? { image: `/uploads/${file.filename}` } : body.image !== undefined ? { image: body.image } : {})
+});
 const validateProduct = data => !data.name || !data.category || data.price === undefined || Number.isNaN(Number(data.price)) || Number(data.price) < 0;
 
 exports.getStatus = (req, res) => res.json({ status: 'success', message: 'ChatFlow UMKM aktif', timestamp: new Date().toISOString() });
@@ -17,14 +20,14 @@ exports.getProduct = async (req, res, next) => {
 };
 exports.createProduct = async (req, res, next) => {
   try {
-    const data = productData(req.body);
+    const data = productData(req.body, req.file);
     if (validateProduct(data)) return res.status(400).json({ message: 'name, price, dan category wajib diisi; price harus angka positif' });
     res.status(201).json(await productModel.create({ ...data, price: Number(data.price) }));
   } catch (error) { next(error); }
 };
 exports.updateProduct = async (req, res, next) => {
   try {
-    const data = productData(req.body);
+    const data = productData(req.body, req.file);
     if (!Object.keys(data).length || (data.price !== undefined && (Number.isNaN(Number(data.price)) || Number(data.price) < 0))) return res.status(400).json({ message: 'Data produk tidak valid' });
     if (data.price !== undefined) data.price = Number(data.price);
     const product = await productModel.update(req.params.id, data);

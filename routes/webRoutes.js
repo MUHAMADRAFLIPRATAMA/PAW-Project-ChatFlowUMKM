@@ -1,6 +1,10 @@
 const express = require('express');
 const controller = require('../controllers/productController');
+const adminAuth = require('../middlewares/adminAuth');
 const router = express.Router();
 router.get('/', controller.renderHome);
-router.get('/admin/produk', controller.renderAdmin);
+router.get('/admin/login', adminAuth.loginPage);
+router.post('/admin/login', adminAuth.login);
+router.post('/admin/logout', adminAuth.logout);
+router.get('/admin/produk', adminAuth.requireAdminPage, controller.renderAdmin);
 module.exports = router;

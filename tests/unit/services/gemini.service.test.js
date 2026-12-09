@@ -34,6 +34,18 @@ describe('gemini.service', () => {
     expect(payload.systemInstruction.parts[0].text).toContain('Kopi Susu');
   });
 
+  it('menolak request saat API key tidak tersedia', async () => {
+    const originalKey = config.apiKey;
+    config.apiKey = '';
+
+    await expect(geminiService.ask('Apa produknya?')).rejects.toMatchObject({
+      status: 503,
+      message: expect.stringMatching(/belum dikonfigurasi/i)
+    });
+
+    config.apiKey = originalKey;
+  });
+
   it('mengubah kegagalan API Gemini menjadi error terstruktur', async () => {
     vi.spyOn(productModel, 'getAll').mockResolvedValue(products);
     vi.spyOn(global, 'fetch').mockResolvedValue({

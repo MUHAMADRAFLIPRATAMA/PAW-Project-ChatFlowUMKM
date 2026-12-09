@@ -1,11 +1,13 @@
 const express = require('express');
 const controller = require('../controllers/productController');
+const adminAuth = require('../middlewares/adminAuth');
+const uploadImage = require('../middlewares/uploadImage');
 const router = express.Router();
 router.get('/status', controller.getStatus);
 router.get('/produk', controller.getProducts);
 router.get('/produk/:id', controller.getProduct);
-router.post('/produk', controller.createProduct);
-router.put('/produk/:id', controller.updateProduct);
-router.delete('/produk/:id', controller.deleteProduct);
+router.post('/produk', adminAuth.requireAdmin, uploadImage.single('image'), controller.createProduct);
+router.put('/produk/:id', adminAuth.requireAdmin, uploadImage.single('image'), controller.updateProduct);
+router.delete('/produk/:id', adminAuth.requireAdmin, controller.deleteProduct);
 router.post('/pesanan/hitung', controller.calculateOrder);
 module.exports = router;

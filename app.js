@@ -23,6 +23,7 @@ app.use((req, res) => {
 });
 
 app.use((error, req, res, next) => {
+  if (error.name === 'MulterError' || error.message.startsWith('File harus')) return res.status(400).json({ message: error.message });
   if (error.name === 'SequelizeValidationError') return res.status(400).json({ message: error.errors[0].message });
   console.error(error);
   res.status(500).json({ message: 'Terjadi kesalahan server' });

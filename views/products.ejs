@@ -35,7 +35,7 @@
   </style>
 </head>
 <body>
-  <header><h1>ChatFlow UMKM</h1><p>Frontend sederhana untuk mengelola katalog produk.</p></header>
+  <header><h1>ChatFlow UMKM</h1><p>Frontend sederhana untuk mengelola katalog produk.</p><form method="post" action="/admin/logout"><button type="submit">Keluar</button></form></header>
   <main>
     <section class="card">
       <h2 id="formTitle">Tambah Produk</h2>
@@ -43,7 +43,7 @@
         <label for="category">Kategori</label><input id="category" name="category" placeholder="Contoh: Minuman" required>
         <label for="name">Nama Produk</label><input id="name" name="name" placeholder="Contoh: Brownies Mini" required>
         <label for="price">Harga</label><input id="price" name="price" type="number" min="0" placeholder="25000" required>
-        <label for="image">Gambar</label><input id="image" name="image" placeholder="/images/produk.jpg">
+        <label for="image">Gambar</label><input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><input id="imageUrl" name="imageUrl" placeholder="Atau URL gambar (opsional)">
         <button id="submitButton">Simpan Produk</button>
       </form>
     </section>
@@ -63,8 +63,8 @@
   <script>
     let editingId = null;
     const form = document.getElementById('productForm');
-    form.onsubmit = async event => { event.preventDefault(); const data = Object.fromEntries(new FormData(form)); const response = await fetch(editingId ? `/api/produk/${editingId}` : '/api/produk', { method: editingId ? 'PUT' : 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) }); if (!response.ok) return alert((await response.json()).message); location.reload(); };
-    window.editProduct = product => { editingId = product.id; document.getElementById('formTitle').textContent = 'Edit Produk'; document.getElementById('submitButton').textContent = 'Simpan Perubahan'; ['category', 'name', 'price', 'image'].forEach(field => document.getElementById(field).value = product[field] || ''); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    form.onsubmit = async event => { event.preventDefault(); const data = new FormData(form); data.delete('imageUrl'); if (!data.get('image')?.name && data.get('imageUrl')) data.append('image', data.get('imageUrl')); const response = await fetch(editingId ? `/api/produk/${editingId}` : '/api/produk', { method: editingId ? 'PUT' : 'POST', body: data }); if (!response.ok) return alert((await response.json()).message); location.reload(); };
+    window.editProduct = product => { editingId = product.id; document.getElementById('formTitle').textContent = 'Edit Produk'; document.getElementById('submitButton').textContent = 'Simpan Perubahan'; ['category', 'name', 'price'].forEach(field => document.getElementById(field).value = product[field] || ''); document.getElementById('image').value = ''; document.getElementById('imageUrl').value = product.image || ''; window.scrollTo({ top: 0, behavior: 'smooth' }); };
     window.deleteProduct = async id => { if (!confirm('Hapus produk ini?')) return; const response = await fetch(`/api/produk/${id}`, { method: 'DELETE' }); if (!response.ok) return alert('Produk gagal dihapus'); location.reload(); };
   </script>
 </body>

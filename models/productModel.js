@@ -30,6 +30,26 @@ module.exports = {
     await product.destroy();
     return true;
   },
+  consumeStock: async items => sequelize.transaction(async transaction => {
+    const wanted = new Map();
+    items.forEach(item => {
+      const key = String(item.name || '').trim().toLowerCase();
+      if (key) wanted.set(key, (wanted.get(key) || 0) + (Number(item.quantity) || 0));
+    });
+    const products = await Product.findAll({ order: [['id', 'ASC']], transaction, lock: transaction.LOCK.UPDATE });
+    const matched = [];
+    for (const [key, quantity] of wanted) {
+      const product = products.find(item => item.name.toLowerCase() === key);
+      if (!product) throw Object.assign(new Error(`Produk "${key}" tidak ditemukan.`), { status: 400 });
+      if (Number(product.stock) < quantity) {
+        throw Object.assign(new Error(`Stok ${product.name} tidak cukup. Tersisa ${product.stock}, diminta ${quantity}.`), { status: 400 });
+      }
+      matched.push({ product, quantity });
+    }
+    for (const { product, quantity } of matched) {
+      await product.update({ stock: Number(product.stock) - quantity }, { transaction });
+    }
+  }),
   sync: async () => {
     await sequelize.sync();
     const [columns] = await sequelize.query("SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'products' AND column_name = 'stock'");

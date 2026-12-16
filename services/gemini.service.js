@@ -233,11 +233,17 @@ const createOrderFromChat = async (message, products) => {
     };
   }
 
-  const order = await orderService.createOrder({
-    items,
-    customer: intent.customer || '',
-    note: intent.note || 'Pesanan dari Chat AI'
-  });
+  let order;
+  try {
+    order = await orderService.createOrder({
+      items,
+      customer: intent.customer || '',
+      note: intent.note || 'Pesanan dari Chat AI'
+    });
+  } catch (error) {
+    if (error.status === 400) return { reply: error.message, model: config.model };
+    throw error;
+  }
 
   const summary = items.map(item => `${item.quantity}x ${item.name}`).join(', ');
   const reply = `Pesanan kamu sudah dicatat: ${summary}. Total ${formatCurrency(order.total)}. Penjual sudah diberi tahu lewat Telegram.`;

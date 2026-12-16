@@ -1,4 +1,5 @@
 const httpError = (message, status) => Object.assign(new Error(message), { status });
+const productModel = require('../models/productModel');
 
 const normalizeItems = items => (Array.isArray(items) ? items : [])
   .map(item => ({ name: String(item.name || ''), price: Number(item.price) || 0, quantity: Number(item.quantity) || 0 }))
@@ -36,6 +37,7 @@ const notifyN8n = async order => {
 
 const createOrder = async body => {
   const order = buildOrder(body);
+  await productModel.consumeStock(order.items);
   const notified = await notifyN8n(order);
   return { ...order, notified };
 };

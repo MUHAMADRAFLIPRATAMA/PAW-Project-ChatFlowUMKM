@@ -1,0 +1,21 @@
+@startuml
+hide circle
+skinparam linetype ortho
+entity products {
+ * id : integer <<PK>>
+ --
+ * name : varchar
+ * price : integer
+ * category : varchar
+ image : varchar
+}
+entity orders {
+ * id : integer <<PK>>
+ --
+ * product_id : integer <<FK>>
+ * quantity : integer
+ * status : varchar
+ * total : integer
+}
+products ||--o{ orders : dipesan
+@enduml

@@ -1,0 +1,23 @@
+@startuml
+skinparam classAttributeIconSize 0
+class Product {
+ +id : integer
+ +name : string
+ +price : integer
+ +category : string
+ +image : string
+ +getAll()
+ +getById(id)
+ +create(data)
+ +update(id, data)
+ +remove(id)
+}
+class ProductController
+class ChatController
+class GeminiService
+class InputValidator
+ProductController --> Product : CRUD
+ChatController --> InputValidator : validasi
+ChatController --> GeminiService : request
+GeminiService --> Product : baca katalog
+@enduml

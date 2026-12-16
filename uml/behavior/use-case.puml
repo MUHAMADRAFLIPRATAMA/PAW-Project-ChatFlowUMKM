@@ -1,0 +1,19 @@
+@startuml
+left to right direction
+actor "Pelanggan" as Buyer
+actor "Admin / UMKM" as Admin
+actor "Google Gemini" as AI
+rectangle "ChatFlow UMKM" {
+ usecase "Lihat katalog produk" as Browse
+ usecase "Buat pesanan" as Order
+ usecase "Kelola produk" as Manage
+ usecase "Chat AI Assistant" as Chat
+ usecase "Validasi pesan" as Validate
+}
+Buyer --> Browse
+Buyer --> Order
+Buyer --> Chat
+Admin --> Manage
+Chat .> Validate : <<include>>
+Chat --> AI
+@enduml

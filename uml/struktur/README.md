@@ -2,6 +2,6 @@
 
 ![ERD](erd.png)
 
-![Class Diagram](class-diagram.svg)
+![Class Diagram](class.png)
 
-![Arsitektur](arsitektur.svg)
+![Arsitektur](arsitektur.png)

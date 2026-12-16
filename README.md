@@ -179,6 +179,11 @@ Pengujian mencakup daftar produk, pesan kosong, tipe pesan yang salah, pesan mel
 
 ## Dokumentasi Sistem
 
+### Diagram Sistem
+
+![Diagram Arsitektur ChatFlow UMKM](docs/chatflow-architecture.svg)
+
+
 ### 1. Arsitektur E-Commerce
 
 ```plantuml

@@ -177,6 +177,311 @@ Pengujian mencakup daftar produk, pesan kosong, tipe pesan yang salah, pesan mel
 
 <img width="1280" height="616" alt="image" src="https://github.com/user-attachments/assets/1d4e60c5-bf94-4709-b173-38692fc68057" />
 
+## Dokumentasi Sistem
 
+### 1. Arsitektur E-Commerce
 
+```plantuml
+@startuml ECommerce_Architecture
+!theme plain
+skinparam componentStyle uml2
+
+package "Client Layer" {
+    [Pelaku UMKM / Pembeli] as User
+    [Web Application] as Web
+    [Mobile App] as Mobile
+}
+
+package "Gateway Layer" {
+    [API Gateway / Load Balancer] as Gateway
+}
+
+package "Service Layer" {
+    [Auth Service] as Auth
+    [Product Catalog Service] as Product
+    [Order & Transaction Service] as Order
+    [Digital Marketing Service] as Marketing
+}
+
+package "Data & External Layer" {
+    database "User DB" as DB_User
+    database "Product DB" as DB_Prod
+    database "Order DB" as DB_Order
+    [External Payment Gateway] as Payment
+    [Social Media API\n(WA/TikTok/IG)] as SocialAPI
+}
+
+User --> Web : HTTPS
+User --> Mobile : HTTPS
+Web --> Gateway
+Mobile --> Gateway
+Gateway --> Auth
+Gateway --> Product
+Gateway --> Order
+Gateway --> Marketing
+Auth --> DB_User
+Product --> DB_Prod
+Order --> DB_Order
+Order --> Payment
+Marketing --> SocialAPI
+@enduml
+```
+
+### 2. Use Case Diagram
+
+```plantuml
+@startuml ECommerce_Use_Case
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Pelaku UMKM\n(Penjual)" as UMKM
+actor "Pembeli" as Buyer
+actor "External Payment\nGateway" as Payment
+
+rectangle "Sistem E-Commerce & Digital Marketing" {
+    usecase "Kelola Akun Toko" as UC_Account
+    usecase "Kelola Katalog Produk\n(Unggah & Foto)" as UC_Catalog
+    usecase "Buat Konten Promosi\n& Digital Marketing" as UC_Promo
+    usecase "Kelola Pengiriman Barang" as UC_Shipping
+    usecase "Cari & Lihat Produk" as UC_Browse
+    usecase "Lakukan Pemesanan" as UC_Order
+    usecase "Lakukan Pembayaran" as UC_Pay
+}
+
+UMKM --> UC_Account
+UMKM --> UC_Catalog
+UMKM --> UC_Promo
+UMKM --> UC_Shipping
+Buyer --> UC_Browse
+Buyer --> UC_Order
+Buyer --> UC_Pay
+UC_Pay --> Payment
+@enduml
+```
+
+### 3. Sequence Diagram Pemesanan
+
+```plantuml
+@startuml ECommerce_Sequence_Diagram
+autonumber
+skinparam responseMessageBelowArrow true
+
+actor "Pembeli" as Buyer
+actor "Pelaku UMKM\n(Penjual)" as UMKM
+boundary "Aplikasi E-Commerce" as Apps
+control "Sistem / Database" as Sys
+actor "External Payment\nGateway" as Payment
+
+Buyer -> Apps : Cari & pilih produk UMKM
+Apps -> Sys : Ambil data katalog & stok
+Sys --> Apps : Kembalikan detail produk
+Apps --> Buyer : Tampilkan halaman produk
+Buyer -> Apps : Klik Beli & isi data pengiriman
+Buyer -> Apps : Konfirmasi checkout
+Apps -> Sys : Simpan transaksi baru (Pending)
+Apps -> Payment : Request token/link pembayaran
+Payment --> Apps : Kembalikan token/link pembayaran
+Apps --> Buyer : Tampilkan halaman pembayaran
+Buyer -> Payment : Lakukan pembayaran
+Payment --> Apps : Notifikasi pembayaran sukses
+Apps -> Sys : Update status transaksi (Dibayar)
+Apps -> Sys : Potong stok produk otomatis
+Apps --> UMKM : Notifikasi pesanan baru
+Apps --> Buyer : Tampilkan status Diproses
+@enduml
+```
+
+### 4. Activity Diagram
+
+```plantuml
+@startuml ECommerce_Activity_Diagram
+|Pelaku UMKM|
+start
+:Mengambil foto produk berkualitas;
+:Mengunggah produk ke e-commerce;
+|Sistem E-Commerce|
+:Memvalidasi dan menampilkan produk di katalog;
+|Pembeli|
+:Mencari produk;
+:Memasukkan produk ke keranjang;
+:Checkout dan isi data pengiriman;
+|Sistem E-Commerce|
+:Membuat invoice tagihan;
+|Pembeli|
+if (Melakukan pembayaran?) then (Ya)
+    |External Payment Gateway|
+    :Memproses pembayaran;
+    :Mengirim webhook sukses;
+else (Tidak / waktu habis)
+    |Sistem E-Commerce|
+    :Membatalkan pesanan otomatis;
+    stop
+endif
+|Sistem E-Commerce|
+:Mengubah status menjadi Dibayar;
+:Mengurangi stok otomatis;
+:Mengirim notifikasi pesanan ke UMKM;
+|Pelaku UMKM|
+:Mengemas dan mengirim produk;
+:Memasukkan nomor resi;
+|Sistem E-Commerce|
+:Memperbarui status menjadi Dikirim;
+:Merekam transaksi untuk analitik;
+stop
+@enduml
+```
+
+### 5. Class Diagram
+
+```plantuml
+@startuml ECommerce_Class_Diagram
+skinparam classAttributeIconSize 0
+
+class User {
+    + id : int
+    + nama : string
+    + email : string
+    + password : string
+    + login() : bool
+    + logout() : bool
+}
+class UMKM {
+    + namaToko : string
+    + deskripsiToko : string
+    + noWhatsApp : string
+    + buatAkunToko() : bool
+}
+class Pembeli {
+    + alamatPengiriman : string
+    + noTelepon : string
+}
+class Product {
+    + idProduct : int
+    + namaProduct : string
+    + harga : double
+    + stok : int
+    + urlFoto : string
+    + tambahStok(jumlah: int) : void
+    + kurangiStok(jumlah: int) : void
+}
+class Order {
+    + idOrder : int
+    + tanggalOrder : date
+    + status : string
+    + totalHarga : double
+    + updateStatus(statusBaru: string) : void
+    + hitungTotal() : double
+}
+class OrderItem {
+    + kuantitas : int
+    + subTotal : double
+}
+class Payment {
+    + idPayment : int
+    + metodeBayar : string
+    + statusPembayaran : string
+    + jumlahBayar : double
+    + prosesPembayaran() : bool
+}
+class MarketingAnalytics {
+    + idAnalisis : int
+    + jumlahInteraksi : int
+    + totalPenjualan : int
+    + persentaseKenaikan : double
+    + hitungKenaikanKeterampilan() : double
+    + generateLaporan() : string
+}
+
+User <|-- UMKM
+User <|-- Pembeli
+UMKM "1" --> "*" Product : mengelola
+Pembeli "1" --> "*" Order : membuat
+UMKM "1" --> "*" MarketingAnalytics : memantau
+Order "1" *-- "*" OrderItem : berisi
+Product "1" -- "*" OrderItem
+Order "1" -- "1" Payment : memiliki
+@enduml
+```
+
+### 6. Entity Relationship Diagram (ERD)
+
+```plantuml
+@startuml ECommerce_ERD
+!theme plain
+hide circle
+skinparam linetype ortho
+
+entity "UMKM" as umkm {
+  * id_umkm : int <<PK>>
+  --
+  * nama_pemilik : string
+  * email : string
+  * password : string
+  * nama_toko : string
+  deskripsi_toko : text
+  * no_whatsapp : string
+}
+entity "PRODUCT" as product {
+  * id_product : int <<PK>>
+  --
+  * id_umkm : int <<FK>>
+  * nama_product : string
+  * harga : double
+  * stok : int
+  url_foto : string
+  kategori : string
+}
+entity "BUYER" as buyer {
+  * id_buyer : int <<PK>>
+  --
+  * nama_pembeli : string
+  * email : string
+  * password : string
+  * no_telepon : string
+  * alamat_pengiriman : text
+}
+entity "ORDERS" as orders {
+  * id_order : int <<PK>>
+  --
+  * id_buyer : int <<FK>>
+  * tanggal_order : date
+  * status_order : string
+  * total_harga : double
+}
+entity "ORDER_ITEM" as order_item {
+  * id_order_item : int <<PK>>
+  --
+  * id_order : int <<FK>>
+  * id_product : int <<FK>>
+  * kuantitas : int
+  * sub_total : double
+}
+entity "PAYMENT" as payment {
+  * id_payment : int <<PK>>
+  --
+  * id_order : int <<FK>>
+  * metode_bayar : string
+  * status_pembayaran : string
+  * jumlah_bayar : double
+  waktu_bayar : timestamp
+}
+entity "MARKETING_ANALYTICS" as marketing {
+  * id_analisis : int <<PK>>
+  --
+  * id_umkm : int <<FK>>
+  jumlah_interaksi : int
+  total_penjualan : int
+  skor_pre_test : double
+  skor_post_test : double
+  periode_laporan : date
+}
+
+umkm --o{ product : id_umkm
+buyer --o{ orders : id_buyer
+orders -- payment : id_order
+orders --|{ order_item : id_order
+product --o{ order_item : id_product
+umkm ||--o{ marketing : id_umkm
+@enduml
+```
 

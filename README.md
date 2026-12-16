@@ -193,6 +193,8 @@ Pengujian mencakup daftar produk, pesan kosong, tipe pesan yang salah, pesan mel
 4. Class
 <img width="925" height="786" alt="TLJRYjim47qt-1zCdj8jWVQrbBBPRKj36Xf8oZukutXmjDR5IAEMzFBl7TdHsbgxUKaoP-RCcPjk7O4bhsJnwTueXVQ4Z_SId7lyAA2seFBCDKAtm3-BKm3MH5QKdd1pCleWVc7n9i_ohCEAxmvjyJlF2lwyBaHLl2k4flXVWmAsE2RGTJIY0Y4drfRPVXfRJG1fQg6NhzXU6YD7LkDfPF" src="https://github.com/user-attachments/assets/5bb1478f-a912-45bc-986e-ba26ed39f477" />
 
+5. ERD
 <img width="652" height="598" alt="fLJBRjim4BmBq3-mEHRm3mH14DTHYo1r4hZsmITXRMqjHdo1NC4rxFnxgOSbIdLJj3roXbpEx0vvvmWibLAmPAQbHBl5D5dSnz47ob4YCmAuYgESPyYst6u5nf4hk39WGJB15TB18DEMSXr7SOIAE1tOrMh-EBzYu5Wf2ycESSJOHyQpj5vUCww8tToyFDxULinaql0A9AG69HUyy9iSMQ" src="https://github.com/user-attachments/assets/97f17622-6cd2-45c8-b729-999a574f54ea" />
 
+6.Sequence
 <img width="815" height="689" alt="ZPDDRnf138RlA-r_i3XKuO1opw4A2QW7IeLASujK6N0MTxwsundH_VVrB5_HYbIzBAlXUUtNxtWV9M5CsLcOFmVdA6xfvvf-P_BwCcDi8hgwmfo2psv3iQx4i6zHZo6IjC4BBKa46teY6mxJ6CC1KinKLwhRfX1Xj2ALMXu12ZpbhbIv_6FHP7XPBfQl_cv5_bT6E-x1SbPNcv3z3cC7es" src="https://github.com/user-attachments/assets/0764ffe9-4996-4a11-a764-ae28017a58b8" />

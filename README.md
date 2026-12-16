@@ -181,8 +181,10 @@ Pengujian mencakup daftar produk, pesan kosong, tipe pesan yang salah, pesan mel
 
 ### Diagram Sistem
 
+1. Usecase
 <img width="659" height="579" alt="TLDDRzim3BqRy7yWV1ZMG_x2qCPBUqY31KXp2n2m3gjebgX0ej0Qm_xx93jsaoBpHS3Zu-FZX--3e9Te3IngPotvXlRRGFiQ0vM5eJS1SU2rEWeSjAT6jEEo2Atc4tgqSCAcHKKRwGn1ZYCharBB0Xjn7ger6MmZR5VBrOw_hub_HpHt5M3eiGkUVIMZ-y0yTkIdoE93o3CQM6DdYMN7Jo" src="https://github.com/user-attachments/assets/d5f177e9-577b-48a4-a218-54b80fee3e0e" />
 
+2.Arsitektur
 <img width="954" height="652" alt="PPFBJiCm44NtaV8FGnS85bKbbYmGVGaGL4HggYu0LLDdr5fnxCXnW0hnxzY9yohTvTphiU_CzBumg4sP2LZELPQHPhIRQdRaXfWfDON1XJbIHf0Bv38CYfJB73Lcm5IMAqdIhCr94DWIDs4G1Zco50y4exdWLeGNF94UmKyOWFszHIGmBM6pUbx112BAzYJu1s01cuAqDsrf3zCy5voXuK" src="https://github.com/user-attachments/assets/8d6879dc-14e6-404f-946c-415fbbbd322a" />
 
 <img width="1250" height="1033" alt="VLDBJ-D03BvNwd_miHpGtka145HxM5L2skMm9-GaRcBc5SrusgsK7uyd3wW4Iow9ClRtiB-vIu9HihEmUmZEKQpfvRuMFhASNnuPsuXklHgUoAB9yBp_jH_Mgx5dlRhPas_HLMpX42H07qEJ3LGKJKRBWcax5sNVjjWj1OQ0hkkPJKk6tvo47Eok5md3sEUEYj9WOcZGWoEFhcThz7i6QX" src="https://github.com/user-attachments/assets/e4ce25d5-b8e3-4035-a70f-f80e1f7ab793" />

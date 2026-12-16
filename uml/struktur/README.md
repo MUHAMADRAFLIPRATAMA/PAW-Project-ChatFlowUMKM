@@ -1,13 +1,7 @@
 # Struktur UML
 
-## Class Diagram
+![ERD](erd.png)
 
-![Preview Class Diagram](class-diagram.svg)
+![Class Diagram](class.png)
 
-## Arsitektur
-
-![Preview Arsitektur](class-diagram.svg)
-
-## ERD
-
-![Preview ERD](class-diagram.svg)
+![Arsitektur](arsitektur.png)

@@ -1,5 +1,7 @@
-# UML Behavior Diagrams
+# Behavior UML
 
-- use-case.svg
-- sequence.svg
-- activity-ai.svg
+![Use Case](use-case.png)
+
+![Sequence](sequence.png)
+
+![Activity](activity.png)

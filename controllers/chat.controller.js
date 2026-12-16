@@ -6,8 +6,8 @@ const geminiService = require('../services/gemini.service');
  */
 exports.sendMessage = async (req, res) => {
   try {
-    const { reply, model } = await geminiService.ask(req.chat.message, req.chat.history);
-    res.json({ success: true, data: { reply, model } });
+    const { reply, model, order } = await geminiService.ask(req.chat.message, req.chat.history);
+    res.json({ success: true, data: order ? { reply, model, order } : { reply, model } });
   } catch (error) {
     res.status(error.status || 502).json({
       success: false,

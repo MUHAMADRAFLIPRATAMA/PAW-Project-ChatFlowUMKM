@@ -1,5 +1,6 @@
 const config = require('../config/gemini');
 const productModel = require('../models/productModel');
+const orderService = require('./order.service');
 const { formatCurrency } = require('../utils/format');
 
 const httpError = (message, status) => Object.assign(new Error(message), { status });
@@ -8,15 +9,15 @@ const httpError = (message, status) => Object.assign(new Error(message), { statu
  * Mengambil data katalog dari database sebagai satu-satunya sumber context AI.
  * Kalau database gagal dibaca, AI tidak dipanggil supaya tidak mengarang jawaban.
  */
-const buildCatalogContext = async () => {
-  let products;
-
+const loadProducts = async () => {
   try {
-    products = await productModel.getAll();
+    return await productModel.getAll();
   } catch (error) {
     throw httpError('Data katalog sedang tidak tersedia, pertanyaan belum bisa dijawab.', 503);
   }
+};
 
+const buildCatalogContextFrom = products => {
   const list = products.slice(0, config.maxProductsInContext);
 
   if (!list.length) {
@@ -30,6 +31,8 @@ const buildCatalogContext = async () => {
   return `CATALOG_DATA (${list.length} produk, sumber resmi dari database):\n${rows.join('\n')}`;
 };
 
+const buildCatalogContext = async () => buildCatalogContextFrom(await loadProducts());
+
 /**
  * System instruction: peran, ruang lingkup, batasan, dan aturan anti prompt injection.
  */
@@ -40,7 +43,7 @@ Kamu membantu pengguna memahami informasi yang tersedia di aplikasi ChatFlow UMK
 
 RUANG LINGKUP YANG BOLEH DIJAWAB
 1. Daftar produk, kategori, harga, dan gambar produk pada katalog aplikasi.
-2. Cara memesan: pilih produk dan jumlah pada menu "Lihat katalog produk", klik "Konfirmasi pesanan", lalu periksa keranjang dan klik "Lanjutkan pesanan".
+2. Cara memesan: pilih produk dan jumlah pada menu "Lihat katalog produk", klik "Konfirmasi pesanan", lalu periksa keranjang dan klik "Lanjutkan pesanan". Pengguna juga bisa langsung menulis pesanan di chat (nama produk dan jumlah); pesanan dicatat otomatis dan penjual diberi tahu lewat Telegram.
 3. Menu "Panduan jualan online" dan menu "Bantuan" pada aplikasi.
 4. Pertanyaan umum tentang cara memakai fitur aplikasi ini.
 
@@ -82,6 +85,148 @@ const extractReply = data => {
     .trim();
 };
 
+const orderVerbPattern = /\b(pesan|pesen|beli|order|checkout|keranjang|tambahkan|tambah)\b/i;
+const quantityPattern = /\b\d+\b|\b(satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh)\b/i;
+
+const shouldTryOrderExtraction = (message, products) => {
+  const text = message.toLowerCase();
+  const mentionsProduct = products.some(product => text.includes(String(product.name).toLowerCase()));
+  const hasQuantity = quantityPattern.test(message);
+  const hasOrderVerb = orderVerbPattern.test(message);
+
+  return (hasOrderVerb && (mentionsProduct || hasQuantity)) || (mentionsProduct && hasQuantity);
+};
+
+const callGemini = async body => {
+  const response = await fetch(`${config.baseUrl}/${config.model}:generateContent?key=${encodeURIComponent(config.apiKey)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(config.timeoutMs)
+  });
+
+  return { response, data: await response.json().catch(() => ({})) };
+};
+
+/**
+ * Mendeteksi apakah pesan pengguna adalah pesanan, lalu mengekstrak produk dan jumlahnya.
+ * Mengembalikan null kalau bukan pesanan atau AI gagal mengekstrak.
+ */
+const extractOrderIntent = async (message, products) => {
+  if (!shouldTryOrderExtraction(message, products)) return null;
+
+  const catalog = products
+    .slice(0, config.maxProductsInContext)
+    .map(product => `- ${product.name} (${formatCurrency(product.price)})`)
+    .join('\n');
+
+  const schema = {
+    type: 'OBJECT',
+    properties: {
+      isOrder: { type: 'BOOLEAN' },
+      customer: { type: 'STRING' },
+      note: { type: 'STRING' },
+      items: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            name: { type: 'STRING' },
+            quantity: { type: 'INTEGER' }
+          },
+          required: ['name', 'quantity']
+        }
+      }
+    },
+    required: ['isOrder']
+  };
+
+  try {
+    const { response, data } = await callGemini({
+      systemInstruction: {
+        parts: [{
+          text: `Kamu mengekstrak pesanan pelanggan dari pesan chat. Balas HANYA JSON sesuai skema.
+Aturan:
+- isOrder true hanya jika pengguna jelas ingin memesan produk dari daftar di bawah.
+- items hanya berisi produk yang ada di daftar, pakai nama persis seperti di daftar.
+- quantity bilangan bulat positif; kalau tidak disebut, gunakan 1.
+- customer diisi nama pemesan kalau disebut, selain itu string kosong.
+- note diisi catatan tambahan kalau ada, selain itu string kosong.
+
+Daftar produk:
+${catalog}`
+        }]
+      },
+      contents: [{ role: 'user', parts: [{ text: message }] }],
+      generationConfig: {
+        temperature: 0,
+        responseMimeType: 'application/json',
+        responseSchema: schema
+      }
+    });
+
+    if (!response.ok) return null;
+
+    const candidate = data.candidates && data.candidates[0];
+    const parts = candidate && candidate.content && candidate.content.parts;
+    const text = Array.isArray(parts) ? parts.map(part => part.text).filter(Boolean).join('') : '';
+
+    return text ? JSON.parse(text) : null;
+  } catch (error) {
+    return null;
+  }
+};
+
+/**
+ * Mencocokkan item hasil ekstraksi AI dengan produk resmi di database.
+ * Harga selalu diambil dari database, bukan dari jawaban AI.
+ */
+const resolveOrderItems = (items, products) => {
+  const merged = new Map();
+
+  (Array.isArray(items) ? items : []).forEach(item => {
+    const quantity = Math.floor(Number(item && item.quantity) || 0);
+    const wanted = String((item && item.name) || '').trim().toLowerCase();
+    if (!wanted || quantity <= 0) return;
+
+    const match = products.find(product => product.name.toLowerCase() === wanted)
+      || products.find(product => product.name.toLowerCase().includes(wanted) || wanted.includes(product.name.toLowerCase()));
+
+    if (!match) return;
+
+    const previous = merged.get(match.name);
+    merged.set(match.name, {
+      name: match.name,
+      price: Number(match.price),
+      quantity: (previous ? previous.quantity : 0) + quantity
+    });
+  });
+
+  return [...merged.values()];
+};
+
+/**
+ * Menyimpan pesanan yang dibuat lewat chat AI lalu memberi tahu penjual lewat webhook n8n.
+ */
+const createOrderFromChat = async (message, products) => {
+  const intent = await extractOrderIntent(message, products);
+  if (!intent || !intent.isOrder) return null;
+
+  const items = resolveOrderItems(intent.items, products);
+  if (!items.length) return null;
+
+  const order = await orderService.createOrder({
+    items,
+    customer: intent.customer || '',
+    note: intent.note || 'Pesanan dari Chat AI'
+  });
+
+  const summary = items.map(item => `${item.quantity}x ${item.name}`).join(', ');
+  const reply = `Pesanan kamu sudah dicatat: ${summary}. Total ${formatCurrency(order.total)}. Penjual sudah diberi tahu lewat Telegram.`;
+
+  return { reply, model: config.model, order };
+};
+
 /**
  * Mengirim pertanyaan pengguna beserta context katalog ke Gemini.
  */
@@ -90,7 +235,11 @@ const ask = async (message, history = []) => {
     throw httpError('Layanan AI belum dikonfigurasi pada server.', 503);
   }
 
-  const catalogContext = await buildCatalogContext();
+  const products = await loadProducts();
+  const chatOrder = await createOrderFromChat(message, products);
+  if (chatOrder) return chatOrder;
+
+  const catalogContext = buildCatalogContextFrom(products);
   const contents = [...toContents(history), { role: 'user', parts: [{ text: message }] }];
 
   let response;

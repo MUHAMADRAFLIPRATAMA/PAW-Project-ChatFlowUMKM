@@ -1,6 +1,7 @@
 const config = require('../../../config/gemini');
 const productModel = require('../../../models/productModel');
 const geminiService = require('../../../services/gemini.service');
+const orderService = require('../../../services/order.service');
 const products = require('../../fixtures/products');
 
 describe('gemini.service', () => {
@@ -32,6 +33,43 @@ describe('gemini.service', () => {
     const payload = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(payload.contents).toHaveLength(2);
     expect(payload.systemInstruction.parts[0].text).toContain('Kopi Susu');
+  });
+
+  it('membuat pesanan dari chat AI memakai harga dari database', async () => {
+    vi.spyOn(productModel, 'getAll').mockResolvedValue(products);
+    const createOrder = vi.spyOn(orderService, 'createOrder').mockResolvedValue({
+      items: [{ name: 'Kopi Susu', price: 18000, quantity: 2 }],
+      total: 36000,
+      customer: 'Budi',
+      notified: true
+    });
+    vi.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{
+          content: {
+            parts: [{
+              text: JSON.stringify({
+                isOrder: true,
+                customer: 'Budi',
+                note: '',
+                items: [{ name: 'kopi susu', quantity: 2 }]
+              })
+            }]
+          }
+        }]
+      })
+    });
+
+    const result = await geminiService.ask('saya mau pesan 2 kopi susu');
+
+    expect(createOrder).toHaveBeenCalledWith({
+      items: [{ name: 'Kopi Susu', price: 18000, quantity: 2 }],
+      customer: 'Budi',
+      note: 'Pesanan dari Chat AI'
+    });
+    expect(result.reply).toMatch(/2x Kopi Susu/);
+    expect(result.order.total).toBe(36000);
   });
 
   it('menolak request saat API key tidak tersedia', async () => {

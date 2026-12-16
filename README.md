@@ -187,6 +187,7 @@ Pengujian mencakup daftar produk, pesan kosong, tipe pesan yang salah, pesan mel
 2.Arsitektur
 <img width="954" height="652" alt="PPFBJiCm44NtaV8FGnS85bKbbYmGVGaGL4HggYu0LLDdr5fnxCXnW0hnxzY9yohTvTphiU_CzBumg4sP2LZELPQHPhIRQdRaXfWfDON1XJbIHf0Bv38CYfJB73Lcm5IMAqdIhCr94DWIDs4G1Zco50y4exdWLeGNF94UmKyOWFszHIGmBM6pUbx112BAzYJu1s01cuAqDsrf3zCy5voXuK" src="https://github.com/user-attachments/assets/8d6879dc-14e6-404f-946c-415fbbbd322a" />
 
+3. Activity
 <img width="1250" height="1033" alt="VLDBJ-D03BvNwd_miHpGtka145HxM5L2skMm9-GaRcBc5SrusgsK7uyd3wW4Iow9ClRtiB-vIu9HihEmUmZEKQpfvRuMFhASNnuPsuXklHgUoAB9yBp_jH_Mgx5dlRhPas_HLMpX42H07qEJ3LGKJKRBWcax5sNVjjWj1OQ0hkkPJKk6tvo47Eok5md3sEUEYj9WOcZGWoEFhcThz7i6QX" src="https://github.com/user-attachments/assets/e4ce25d5-b8e3-4035-a70f-f80e1f7ab793" />
 
 <img width="925" height="786" alt="TLJRYjim47qt-1zCdj8jWVQrbBBPRKj36Xf8oZukutXmjDR5IAEMzFBl7TdHsbgxUKaoP-RCcPjk7O4bhsJnwTueXVQ4Z_SId7lyAA2seFBCDKAtm3-BKm3MH5QKdd1pCleWVc7n9i_ohCEAxmvjyJlF2lwyBaHLl2k4flXVWmAsE2RGTJIY0Y4drfRPVXfRJG1fQg6NhzXU6YD7LkDfPF" src="https://github.com/user-attachments/assets/5bb1478f-a912-45bc-986e-ba26ed39f477" />

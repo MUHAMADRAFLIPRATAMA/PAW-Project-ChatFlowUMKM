@@ -1,0 +1,15 @@
+node_modules
+npm-debug.log*
+.git
+.gitignore
+.env
+.env.*
+coverage
+tests
+tugas
+*.md
+vitest.config.js
+Dockerfile
+docker-compose.yml
+deploy.sh
+.github

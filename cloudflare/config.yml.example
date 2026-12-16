@@ -1,0 +1,22 @@
+# Mode LANJUTAN: named tunnel pakai file kredensial (bukan token).
+# Salin menjadi cloudflare/config.yml lalu isi TUNNEL_UUID sesuai tunnel kamu.
+# Jalankan dengan: docker compose -f docker-compose.yml -f docker-compose.tunnel-file.yml up -d --build
+#
+# Buat tunnel & kredensial di server:
+#   cloudflared tunnel login
+#   cloudflared tunnel create paw7
+#   cloudflared tunnel route dns paw7 app.domainmu.com
+
+tunnel: GANTI_TUNNEL_UUID
+credentials-file: /etc/cloudflared/GANTI_TUNNEL_UUID.json
+
+ingress:
+  # Aplikasi paw7
+  - hostname: app.domainmu.com
+    service: http://app:3000
+
+  # n8n (aktifkan jika n8n satu network docker dengan app)
+  # - hostname: n8n.domainmu.com
+  #   service: http://n8n:5678
+
+  - service: http_status:404

@@ -25,7 +25,7 @@ const buildCatalogContextFrom = products => {
   }
 
   const rows = list.map((product, index) =>
-    `${index + 1}. ${product.name} | kategori: ${product.category} | harga: ${formatCurrency(product.price)}`
+    `${index + 1}. ${product.name} | kategori: ${product.category} | harga: ${formatCurrency(product.price)} | stok: ${Number(product.stock) || 0}`
   );
 
   return `CATALOG_DATA (${list.length} produk, sumber resmi dari database):\n${rows.join('\n')}`;
@@ -129,7 +129,7 @@ const extractOrderIntent = async (message, products) => {
 
   const catalog = products
     .slice(0, config.maxProductsInContext)
-    .map(product => `- ${product.name} (${formatCurrency(product.price)})`)
+    .map(product => `- ${product.name} (${formatCurrency(product.price)}, stok: ${Number(product.stock) || 0})`)
     .join('\n');
 
   const schema = {

@@ -38,6 +38,22 @@ describe('API produk', () => {
     expect(createSpy).toHaveBeenCalledWith({ name: 'Kopi Susu', price: 18000, category: 'Minuman' });
   });
 
+  it('menyimpan stok sebagai angka dan menolak stok negatif', async () => {
+    const createdProduct = { ...products[0], stock: 12 };
+    const createSpy = vi.spyOn(productModel, 'create').mockResolvedValue(createdProduct);
+
+    const response = await request(app)
+      .post('/api/produk')
+      .send({ name: 'Kopi Susu', price: '18000', stock: '12', category: 'Minuman' });
+    const invalidResponse = await request(app)
+      .post('/api/produk')
+      .send({ name: 'Kopi Susu', price: '18000', stock: '-1', category: 'Minuman' });
+
+    expect(response.status).toBe(201);
+    expect(createSpy).toHaveBeenCalledWith({ name: 'Kopi Susu', price: 18000, stock: 12, category: 'Minuman' });
+    expect(invalidResponse.status).toBe(400);
+  });
+
   it('mengembalikan 404 saat produk tidak ditemukan', async () => {
     vi.spyOn(productModel, 'getById').mockResolvedValue(null);
 

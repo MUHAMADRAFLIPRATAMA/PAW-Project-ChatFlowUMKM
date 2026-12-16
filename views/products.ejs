@@ -47,6 +47,7 @@
         <label for="category">Kategori</label><input id="category" name="category" placeholder="Contoh: Minuman" required>
         <label for="name">Nama Produk</label><input id="name" name="name" placeholder="Contoh: Brownies Mini" required>
         <label for="price">Harga</label><input id="price" name="price" type="number" min="0" placeholder="25000" required>
+        <label for="stock">Stok</label><input id="stock" name="stock" type="number" min="0" placeholder="10" value="0" required>
         <label for="image">Gambar</label><input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><input id="imageUrl" name="imageUrl" placeholder="Atau URL gambar (opsional)">
         <button id="submitButton">Simpan Produk</button>
       </form>
@@ -57,7 +58,7 @@
         <article class="product">
           <img src="<%= product.image || '/images/umy.jpeg' %>" alt="<%= product.name %>">
           <span class="category"><%= product.category %></span><h3><%= product.name %></h3>
-          <p>Produk UMKM pilihan untuk pelanggan.</p><span class="price">Rp <%= product.price.toLocaleString('id-ID') %></span>
+          <p>Produk UMKM pilihan untuk pelanggan.</p><span class="category">Stok: <%= product.stock ?? 0 %></span><br><span class="price">Rp <%= product.price.toLocaleString('id-ID') %></span>
           <div class="actions"><button class="edit" type="button" onclick='editProduct(<%- JSON.stringify(product) %>)'>Edit</button><button type="button" onclick="deleteProduct(<%= product.id %>)">Hapus</button></div>
         </article>
       <% }) %></div>
@@ -68,7 +69,7 @@
     let editingId = null;
     const form = document.getElementById('productForm');
     form.onsubmit = async event => { event.preventDefault(); const data = new FormData(form); data.delete('imageUrl'); if (!data.get('image')?.name && data.get('imageUrl')) data.append('image', data.get('imageUrl')); const response = await fetch(editingId ? `/api/produk/${editingId}` : '/api/produk', { method: editingId ? 'PUT' : 'POST', body: data }); if (!response.ok) return alert((await response.json()).message); location.reload(); };
-    window.editProduct = product => { editingId = product.id; document.getElementById('formTitle').textContent = 'Edit Produk'; document.getElementById('submitButton').textContent = 'Simpan Perubahan'; ['category', 'name', 'price'].forEach(field => document.getElementById(field).value = product[field] || ''); document.getElementById('image').value = ''; document.getElementById('imageUrl').value = product.image || ''; window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    window.editProduct = product => { editingId = product.id; document.getElementById('formTitle').textContent = 'Edit Produk'; document.getElementById('submitButton').textContent = 'Simpan Perubahan'; ['category', 'name', 'price', 'stock'].forEach(field => document.getElementById(field).value = product[field] ?? ''); document.getElementById('image').value = ''; document.getElementById('imageUrl').value = product.image || ''; window.scrollTo({ top: 0, behavior: 'smooth' }); };
     window.deleteProduct = async id => { if (!confirm('Hapus produk ini?')) return; const response = await fetch(`/api/produk/${id}`, { method: 'DELETE' }); if (!response.ok) return alert('Produk gagal dihapus'); location.reload(); };
   </script>
 </body>

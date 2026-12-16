@@ -1,12 +1,13 @@
 const productModel = require('../models/productModel');
 const orderService = require('../services/order.service');
 
-const fields = ['name', 'price', 'category', 'image'];
+const fields = ['name', 'price', 'stock', 'category', 'image'];
 const productData = (body, file) => ({
   ...Object.fromEntries(fields.filter(field => field !== 'image' && body[field] !== undefined).map(field => [field, body[field]])),
   ...(file ? { image: `/uploads/${file.filename}` } : body.image !== undefined ? { image: body.image } : {})
 });
-const validateProduct = data => !data.name || !data.category || data.price === undefined || Number.isNaN(Number(data.price)) || Number(data.price) < 0;
+const invalidNumber = (value, min) => Number.isNaN(Number(value)) || Number(value) < min;
+const validateProduct = data => !data.name || !data.category || data.price === undefined || invalidNumber(data.price, 0) || (data.stock !== undefined && invalidNumber(data.stock, 0));
 
 exports.getStatus = (req, res) => res.json({ status: 'success', message: 'ChatFlow UMKM aktif', timestamp: new Date().toISOString() });
 exports.getProducts = async (req, res, next) => {
@@ -22,15 +23,18 @@ exports.getProduct = async (req, res, next) => {
 exports.createProduct = async (req, res, next) => {
   try {
     const data = productData(req.body, req.file);
-    if (validateProduct(data)) return res.status(400).json({ message: 'name, price, dan category wajib diisi; price harus angka positif' });
-    res.status(201).json(await productModel.create({ ...data, price: Number(data.price) }));
+    if (validateProduct(data)) return res.status(400).json({ message: 'name, price, dan category wajib diisi; price dan stock harus angka positif' });
+    const payload = { ...data, price: Number(data.price) };
+    if (data.stock !== undefined) payload.stock = Number(data.stock);
+    res.status(201).json(await productModel.create(payload));
   } catch (error) { next(error); }
 };
 exports.updateProduct = async (req, res, next) => {
   try {
     const data = productData(req.body, req.file);
-    if (!Object.keys(data).length || (data.price !== undefined && (Number.isNaN(Number(data.price)) || Number(data.price) < 0))) return res.status(400).json({ message: 'Data produk tidak valid' });
+    if (!Object.keys(data).length || (data.price !== undefined && invalidNumber(data.price, 0)) || (data.stock !== undefined && invalidNumber(data.stock, 0))) return res.status(400).json({ message: 'Data produk tidak valid' });
     if (data.price !== undefined) data.price = Number(data.price);
+    if (data.stock !== undefined) data.stock = Number(data.stock);
     const product = await productModel.update(req.params.id, data);
     if (!product) return res.status(404).json({ message: 'Produk tidak ditemukan' });
     res.json(product);

@@ -10,30 +10,56 @@
       "name": "Webhook Notifikasi",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [0, 0],
+      "position": [
+        0,
+        0
+      ],
       "webhookId": "notify-webhook-0002"
     },
     {
       "parameters": {
-        "updates": ["message"],
+        "updates": [
+          "message"
+        ],
         "additionalFields": {}
       },
       "name": "Telegram Trigger",
       "type": "n8n-nodes-base.telegramTrigger",
       "typeVersion": 1.2,
-      "position": [0, 300],
+      "position": [
+        0,
+        300
+      ],
       "webhookId": "telegram-trigger-0002",
       "credentials": {
-        "telegramApi": { "id": "GANTI_CREDENTIAL_ID", "name": "Telegram Bot" }
+        "telegramApi": {
+          "id": "GANTI_CREDENTIAL_ID",
+          "name": "Telegram Bot"
+        }
       }
     },
     {
       "parameters": {
         "assignments": {
           "assignments": [
-            { "id": "a1", "name": "ADMIN_CHAT_ID", "value": "GANTI_CHAT_ID_TELEGRAM", "type": "string" },
-            { "id": "a2", "name": "ALLOWED_CHAT_ID", "value": "", "type": "string" },
-            { "id": "a3", "name": "WEBHOOK_SECRET", "value": "GANTI_SECRET_RAHASIA", "type": "string" }
+            {
+              "id": "a1",
+              "name": "ADMIN_CHAT_ID",
+              "value": "GANTI_CHAT_ID_TELEGRAM",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "ALLOWED_CHAT_ID",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "WEBHOOK_SECRET",
+              "value": "GANTI_SECRET_RAHASIA",
+              "type": "string"
+            }
           ]
         },
         "includeOtherFields": true,
@@ -42,16 +68,27 @@
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [260, 150]
+      "position": [
+        260,
+        150
+      ]
     },
     {
       "parameters": {
         "conditions": {
-          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
           "conditions": [
             {
               "leftValue": "={{ !!$json.message }}",
-              "operator": { "type": "boolean", "operation": "true", "singleValue": true },
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
               "id": "tg1"
             }
           ],
@@ -62,7 +99,10 @@
       "name": "Dari Telegram?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [500, 150]
+      "position": [
+        500,
+        150
+      ]
     },
     {
       "parameters": {
@@ -72,16 +112,27 @@
       "name": "Normalize Event",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [760, 0]
+      "position": [
+        760,
+        0
+      ]
     },
     {
       "parameters": {
         "conditions": {
-          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
           "conditions": [
             {
               "leftValue": "={{ $json.valid }}",
-              "operator": { "type": "boolean", "operation": "true", "singleValue": true },
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
               "id": "v1"
             }
           ],
@@ -92,7 +143,10 @@
       "name": "Secret valid?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [1000, 0]
+      "position": [
+        1000,
+        0
+      ]
     },
     {
       "parameters": {
@@ -105,20 +159,31 @@
       "name": "Simpan Order",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
-      "position": [1260, 0],
-      "credentials": { "postgres": { "id": "GANTI_CREDENTIAL_ID", "name": "Postgres appdb" } },
+      "position": [
+        1260,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GANTI_CREDENTIAL_ID",
+          "name": "Postgres appdb"
+        }
+      },
       "alwaysOutputData": true,
       "onError": "continueRegularOutput"
     },
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const msg = $json.message || {};\nconst text = (msg.text || '').trim();\nconst parts = text.split(/\\s+/);\nlet command = (parts.shift() || '').split('@')[0].toLowerCase();\nconst chatId = msg.chat ? msg.chat.id : null;\nconst allowed = String($json.ALLOWED_CHAT_ID || '').trim();\nif (allowed && String(chatId) !== allowed) command = '/unauthorized';\nreturn { json: { source: 'command', command, args: parts.join(' '), chatId } };"
+        "jsCode": "const staticData = (() => { try { return $getWorkflowStaticData('global'); } catch (e) { return {}; } })();\nif (!staticData.chats) staticData.chats = {};\n\nconst msg = $json.message || {};\nconst text = (msg.text || '').trim();\nconst parts = text.split(/\\s+/);\nlet command = (parts.shift() || '').split('@')[0].toLowerCase();\nconst chatId = msg.chat ? msg.chat.id : null;\nconst chatKey = chatId == null ? 'unknown' : String(chatId);\nconst ctx = staticData.chats[chatKey] || { lastOrderId: '', history: [] };\nconst history = Array.isArray(ctx.history) ? ctx.history.slice(-8) : [];\nconst allowed = String($json.ALLOWED_CHAT_ID || '').trim();\nconst isAdmin = !allowed || String(chatId) === allowed;\nif (!isAdmin) command = '/unauthorized';\n\nlet args = parts.join(' ');\nlet orderId = '';\nlet newStatus = '';\nconst aliases = { proses: 'diproses', diproses: 'diproses', batal: 'dibatalkan', dibatalkan: 'dibatalkan', cancel: 'dibatalkan', done: 'selesai', ok: 'selesai', selesai: 'selesai', pending: 'pending' };\n\n// Deteksi perintah alami khusus admin (tanpa slash)\nif (isAdmin && !text.startsWith('/')) {\n  const lower = text.toLowerCase();\n  const explicitChange = /\\b(ubah|ganti|set|update|tandai|jadikan)\\b/.test(lower);\n  const statusMatch = lower.match(/\\b(pending|diproses|proses|selesai|batal|dibatalkan|cancel|done)\\b/);\n  const refersPrev = /\\b(itu|tadi|tersebut|sebelumnya|barusan|terakhir|yang tadi|pesanan tadi|order tadi)\\b/.test(lower);\n  const directId = text.match(/(?:pesanan|pesan|order|id|nomor|no\\.?)\\s*#?\\s*(\\d+)/i) || text.match(/#\\s*(\\d+)/) || text.match(/\\b(?:ubah|ganti|update|tandai|set)\\s+(?:status\\s+)?(?:pesanan\\s*)?#?(\\d+)\\b/i);\n  const useContext = !directId && ctx.lastOrderId && (refersPrev || (explicitChange && statusMatch));\n  const idMatch = directId || (useContext ? [null, String(ctx.lastOrderId)] : null);\n  const isQuestion = /\\?/.test(text) || /\\b(apakah|apa|bagaimana|gimana|kapan|cek|lihat|tampilkan|sudahkah|status|mana|dimana|kemana|belum|masuk|kok|kenapa|knp|mengapa|udah|nggak|ngga|gak)\\b/.test(lower);\n  const wantsChange = /\\b(ubah|ganti|set|update|tandai|jadikan|jadi|menjadi|sudah)\\b/.test(lower);\n\n  if (explicitChange && idMatch) {\n    command = '/ubah';\n    orderId = idMatch[1];\n    newStatus = statusMatch ? (aliases[statusMatch[1]] || statusMatch[1]) : '';\n    args = orderId + (newStatus ? ' ' + newStatus : '');\n  } else if (isQuestion) {\n    if (idMatch && /\\b(status|pesanan|order|cek|lihat|tampilkan)\\b/.test(lower)) {\n      command = '/status';\n      args = idMatch[1];\n    } else if (/\\b(pesanan|order)\\b/.test(lower)) {\n      command = '/pesanan';\n    }\n  } else if (statusMatch && idMatch) {\n    command = '/ubah';\n    orderId = idMatch[1];\n    newStatus = aliases[statusMatch[1]] || statusMatch[1];\n    args = orderId + ' ' + newStatus;\n  } else if (/\\b(ringkasan|rekap|total pesanan)\\b/.test(lower)) {\n    command = '/ringkasan';\n  } else if (refersPrev && ctx.lastOrderId && /\\b(status|cek|lihat|gimana|bagaimana)\\b/.test(lower)) {\n    command = '/status';\n    args = String(ctx.lastOrderId);\n  }\n}\n\n// Format command: /ubah <id> <status>\nif (command === '/ubah' && (!orderId || !newStatus)) {\n  const ubah = args.trim().split(/\\s+/).filter(Boolean);\n  orderId = orderId || ubah.shift() || '';\n  const rawStatus = ubah.join(' ').trim().toLowerCase();\n  newStatus = aliases[rawStatus] || rawStatus;\n}\n\n// Simpan konteks pesanan terakhir per chat\nif (command === '/status' && /^\\d+$/.test(String(args).trim())) orderId = String(args).trim();\nif (orderId) ctx.lastOrderId = String(orderId);\nstaticData.chats[chatKey] = ctx;\n\nconst isTextChat = command !== '/unauthorized' && command !== '/ubah' && !['/status', '/pesanan', '/ringkasan'].includes(command) && Boolean(text) && !text.startsWith('/');\nreturn { json: { source: 'command', command, args, chatId, chatKey, orderId, newStatus, text, isTextChat, history } };"
       },
       "name": "Parse Command",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [760, 300]
+      "position": [
+        760,
+        300
+      ]
     },
     {
       "parameters": {
@@ -126,10 +191,30 @@
           "values": [
             {
               "conditions": {
-                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
                 "conditions": [
-                  { "leftValue": "={{ $json.command }}", "operator": { "type": "string", "operation": "equals" }, "rightValue": "/status", "id": "status0" },
-                  { "leftValue": "={{ $json.args }}", "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }, "id": "status1" }
+                  {
+                    "leftValue": "={{ $json.command }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "/status",
+                    "id": "status0"
+                  },
+                  {
+                    "leftValue": "={{ $json.args }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    },
+                    "id": "status1"
+                  }
                 ],
                 "combinator": "and"
               },
@@ -138,9 +223,21 @@
             },
             {
               "conditions": {
-                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
                 "conditions": [
-                  { "leftValue": "={{ $json.command }}", "operator": { "type": "string", "operation": "equals" }, "rightValue": "/pesanan", "id": "pesanan0" }
+                  {
+                    "leftValue": "={{ $json.command }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "/pesanan",
+                    "id": "pesanan0"
+                  }
                 ],
                 "combinator": "and"
               },
@@ -149,9 +246,21 @@
             },
             {
               "conditions": {
-                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
                 "conditions": [
-                  { "leftValue": "={{ $json.command }}", "operator": { "type": "string", "operation": "equals" }, "rightValue": "/ringkasan", "id": "ringkasan0" }
+                  {
+                    "leftValue": "={{ $json.command }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "/ringkasan",
+                    "id": "ringkasan0"
+                  }
                 ],
                 "combinator": "and"
               },
@@ -160,35 +269,108 @@
             },
             {
               "conditions": {
-                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
                 "conditions": [
-                  { "leftValue": "={{ $json.command }}", "operator": { "type": "string", "operation": "equals" }, "rightValue": "/produk", "id": "produk0" }
+                  {
+                    "leftValue": "={{ $json.command }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "/produk",
+                    "id": "produk0"
+                  }
                 ],
                 "combinator": "and"
               },
               "renameOutput": true,
               "outputKey": "produk"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.command }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "/ubah",
+                    "id": "ubah0"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ubah"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.isTextChat }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "id": "ai0"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ai"
             }
           ]
         },
-        "options": { "fallbackOutput": "extra" }
+        "options": {
+          "fallbackOutput": "extra"
+        }
       },
       "name": "Routing Command",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
-      "position": [1000, 330]
+      "position": [
+        1000,
+        330
+      ]
     },
     {
       "parameters": {
         "operation": "executeQuery",
         "query": "SELECT id, customer_name, service, status, total FROM v_orders WHERE id::text = $1 LIMIT 1;",
-        "options": { "queryReplacement": "={{ [$('Parse Command').item.json.args] }}" }
+        "options": {
+          "queryReplacement": "={{ [$('Parse Command').item.json.args] }}"
+        }
       },
       "name": "PG Detail Pesanan",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
-      "position": [1260, 140],
-      "credentials": { "postgres": { "id": "GANTI_CREDENTIAL_ID", "name": "Postgres appdb" } },
+      "position": [
+        1260,
+        140
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GANTI_CREDENTIAL_ID",
+          "name": "Postgres appdb"
+        }
+      },
       "alwaysOutputData": true,
       "onError": "continueRegularOutput"
     },
@@ -201,8 +383,16 @@
       "name": "PG Daftar Pesanan",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
-      "position": [1260, 280],
-      "credentials": { "postgres": { "id": "GANTI_CREDENTIAL_ID", "name": "Postgres appdb" } },
+      "position": [
+        1260,
+        280
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GANTI_CREDENTIAL_ID",
+          "name": "Postgres appdb"
+        }
+      },
       "alwaysOutputData": true,
       "onError": "continueRegularOutput"
     },
@@ -215,84 +405,382 @@
       "name": "PG Ringkasan",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
-      "position": [1260, 420],
-      "credentials": { "postgres": { "id": "GANTI_CREDENTIAL_ID", "name": "Postgres appdb" } },
+      "position": [
+        1260,
+        420
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GANTI_CREDENTIAL_ID",
+          "name": "Postgres appdb"
+        }
+      },
       "alwaysOutputData": true,
       "onError": "continueRegularOutput"
     },
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT id, name, price, category FROM products WHERE name ILIKE '%' || $1 || '%' ORDER BY name LIMIT 10;",
-        "options": { "queryReplacement": "={{ [$('Parse Command').item.json.args || ''] }}" }
+        "query": "SELECT id, name, price, stock, category FROM products WHERE name ILIKE '%' || $1 || '%' ORDER BY name LIMIT 10;",
+        "options": {
+          "queryReplacement": "={{ [$('Parse Command').item.json.args || ''] }}"
+        }
       },
       "name": "PG Cek Produk",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
-      "position": [1260, 560],
-      "credentials": { "postgres": { "id": "GANTI_CREDENTIAL_ID", "name": "Postgres appdb" } },
+      "position": [
+        1260,
+        560
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GANTI_CREDENTIAL_ID",
+          "name": "Postgres appdb"
+        }
+      },
       "alwaysOutputData": true,
       "onError": "continueRegularOutput"
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// ===== SHARED SERVICE: semua pesan Telegram dibentuk di sini (DRY) =====\nconst esc = s => String(s === undefined || s === null || s === '' ? '-' : s)\n  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst rupiah = n => 'Rp' + String(Math.round(Number(n || 0))).replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n\nconst orderDetail = o => [\n  '🧾 <b>Pesanan #' + esc(o.id) + '</b>',\n  'Pelanggan: ' + esc(o.customer_name),\n  'Layanan: ' + esc(o.service),\n  'Status: <b>' + esc(o.status) + '</b>',\n  'Total: ' + rupiah(o.total)\n].join('\\n');\n\nconst orderLine = o => '• #' + esc(o.id) + ' - ' + esc(o.customer_name) + ' [' + esc(o.status) + ']';\n\nconst productLine = p => '• <b>' + esc(p.name) + '</b> - ' + rupiah(p.price) + ' (' + esc(p.category) + ')';\n\nconst HELP = [\n  '🤖 <b>Bot Notifikasi</b>',\n  '',\n  '/produk - daftar produk',\n  '/produk &lt;kata kunci&gt; - cari produk',\n  '/status &lt;id&gt; - detail satu pesanan',\n  '/pesanan - 5 pesanan terbaru',\n  '/ringkasan - ringkasan jumlah pesanan',\n  '/help - tampilkan bantuan'\n].join('\\n');\n\nconst first = $input.first().json;\nlet chatId, text;\n\nif (first.source === 'webhook') {\n  // Jalur notifikasi: aplikasi web -> webhook -> simpan DB -> Telegram\n  chatId = first.ADMIN_CHAT_ID;\n  text = '🆕 <b>Pesanan baru masuk</b>\\n\\n' + orderDetail(first);\n} else {\n  // Jalur command: Telegram -> Postgres -> Telegram\n  const p = $('Parse Command').first().json;\n  chatId = p.chatId;\n  const rows = $input.all().map(i => i.json).filter(r => r && !r.error && Object.keys(r).length);\n  switch (p.command) {\n    case '/start':\n    case '/help':\n      text = HELP; break;\n    case '/unauthorized':\n      text = '⛔ Kamu tidak punya akses ke bot ini.'; break;\n    case '/status':\n      text = !p.args ? 'Format: /status &lt;id pesanan&gt;'\n        : rows.length ? orderDetail(rows[0])\n        : '❌ Pesanan \"' + esc(p.args) + '\" tidak ditemukan.';\n      break;\n    case '/pesanan':\n      text = rows.length ? '📋 <b>Pesanan terbaru</b>\\n' + rows.map(orderLine).join('\\n') : 'Belum ada pesanan.';\n      break;\n    case '/ringkasan':\n      text = rows.length\n        ? '📊 <b>Ringkasan pesanan</b>\\n' + Object.entries(rows[0]).map(([k, v]) => '• ' + esc(k) + ': ' + esc(v)).join('\\n')\n        : 'Ringkasan tidak tersedia.';\n      break;\n    case '/produk':\n      text = rows.length\n        ? '🛍️ <b>Produk' + (p.args ? ' \"' + esc(p.args) + '\"' : '') + '</b>\\n' + rows.map(productLine).join('\\n')\n        : '❌ Produk ' + (p.args ? '\"' + esc(p.args) + '\" ' : '') + 'tidak ditemukan.';\n      break;\n    default:\n      text = 'Perintah tidak dikenal.\\n\\n' + HELP;\n  }\n}\nreturn [{ json: { chatId, text } }];"
+        "jsCode": "// ===== SHARED SERVICE: semua pesan Telegram dibentuk di sini (DRY) =====\nconst esc = s => String(s === undefined || s === null || s === '' ? '-' : s)\n  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst rupiah = n => 'Rp' + String(Math.round(Number(n || 0))).replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n\nconst orderDetail = o => [\n  '🧾 <b>Pesanan #' + esc(o.id) + '</b>',\n  'Pelanggan: ' + esc(o.customer_name),\n  'Layanan: ' + esc(o.service),\n  'Status: <b>' + esc(o.status) + '</b>',\n  'Total: ' + rupiah(o.total)\n].join('\\n');\n\nconst orderLine = o => '• #' + esc(o.id) + ' - ' + esc(o.customer_name) + ' [' + esc(o.status) + ']';\n\nconst productLine = p => '• <b>' + esc(p.name) + '</b> - ' + rupiah(p.price) + ' (' + esc(p.category) + ') · Stok: ' + esc(p.stock == null ? 0 : p.stock);\n\nconst HELP = [\n  '🤖 <b>Bot Notifikasi</b>',\n  '',\n  '/produk - daftar produk',\n  '/produk &lt;kata kunci&gt; - cari produk',\n  '/status &lt;id&gt; - detail satu pesanan',\n  'Tulis pertanyaan biasa (tanpa /) untuk chat dengan AI',\n  'Atau: ubah pesanan &lt;id&gt; jadi &lt;status&gt;',\n  'Atau: cek pesanan / status pesanan &lt;id&gt; / ringkasan',\n  'ubah pesanan &lt;id&gt; &lt;status&gt; - ubah status pesanan (tanpa /)',\n  'Status: pending, diproses, selesai, dibatalkan',\n  '/pesanan - 5 pesanan terbaru',\n  '/ringkasan - ringkasan jumlah pesanan',\n  '/help - tampilkan bantuan'\n].join('\\n');\n\nconst first = $input.first().json;\nlet chatId, text;\n\nif (first.source === 'ai') {\n  chatId = first.chatId;\n  text = esc(first.text);\n} else if (first.source === 'webhook') {\n  // Jalur notifikasi: aplikasi web -> webhook -> simpan DB -> Telegram\n  chatId = first.ADMIN_CHAT_ID;\n  text = '🆕 <b>Pesanan baru masuk</b>\\n\\n' + orderDetail(first);\n} else {\n  // Jalur command: Telegram -> Postgres -> Telegram\n  const p = $('Parse Command').first().json;\n  chatId = p.chatId;\n  const rows = $input.all().map(i => i.json).filter(r => r && !r.error && Object.keys(r).length);\n  switch (p.command) {\n    case '/start':\n    case '/help':\n      text = HELP; break;\n    case '/unauthorized':\n      text = '⛔ Kamu tidak punya akses ke bot ini.'; break;\n    case '/status':\n      text = !p.args ? 'Format: /status &lt;id pesanan&gt;'\n        : rows.length ? orderDetail(rows[0])\n        : '❌ Pesanan \"' + esc(p.args) + '\" tidak ditemukan.';\n      break;\n    case '/ubah':\n      if (!p.orderId || !p.newStatus) {\n        text = p.orderId\n          ? 'Pesanan #' + esc(p.orderId) + ' mau diubah ke status apa?\\nBalas: ubah pesanan ' + esc(p.orderId) + ' &lt;status&gt;\\nStatus: pending, diproses, selesai, dibatalkan'\n          : 'Format: ubah pesanan &lt;id&gt; &lt;status&gt;\\nContoh: ubah pesanan 3 selesai\\nStatus: pending, diproses, selesai, dibatalkan';\n      } else if (!['pending', 'diproses', 'selesai', 'dibatalkan'].includes(p.newStatus)) {\n        text = '❌ Status \"' + esc(p.newStatus) + '\" tidak dikenal.\\nGunakan: pending, diproses, selesai, dibatalkan';\n      } else if (rows.length) {\n        text = '✅ <b>Status pesanan diperbarui</b>\\n\\n' + orderDetail(rows[0]);\n      } else {\n        text = '❌ Pesanan #' + esc(p.orderId) + ' tidak ditemukan.';\n      }\n      break;\n    case '/pesanan':\n      text = rows.length ? '📋 <b>Pesanan terbaru</b>\\n' + rows.map(orderLine).join('\\n') : 'Belum ada pesanan.';\n      break;\n    case '/ringkasan':\n      text = rows.length\n        ? '📊 <b>Ringkasan pesanan</b>\\n' + Object.entries(rows[0]).map(([k, v]) => '• ' + esc(k) + ': ' + esc(v)).join('\\n')\n        : 'Ringkasan tidak tersedia.';\n      break;\n    case '/produk':\n      text = rows.length\n        ? '🛍️ <b>Produk' + (p.args ? ' \"' + esc(p.args) + '\"' : '') + '</b>\\n' + rows.map(productLine).join('\\n')\n        : '❌ Produk ' + (p.args ? '\"' + esc(p.args) + '\" ' : '') + 'tidak ditemukan.';\n      break;\n    default:\n      text = 'Perintah tidak dikenal.\\n\\n' + HELP;\n  }\n}\nreturn [{ json: { chatId, text } }];"
       },
       "name": "Format Pesan (Shared)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1560, 280]
+      "position": [
+        1560,
+        280
+      ]
     },
     {
       "parameters": {
         "chatId": "={{ $json.chatId }}",
         "text": "={{ $json.text }}",
-        "additionalFields": { "parse_mode": "HTML", "appendAttribution": false }
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
       },
       "name": "Kirim Telegram",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
-      "position": [1820, 280],
+      "position": [
+        1820,
+        280
+      ],
       "webhookId": "telegram-send-0002",
-      "credentials": { "telegramApi": { "id": "GANTI_CREDENTIAL_ID", "name": "Telegram Bot" } }
+      "credentials": {
+        "telegramApi": {
+          "id": "GANTI_CREDENTIAL_ID",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE public.orders SET status = $2\nWHERE id::text = $1 AND $2 IN ('pending', 'diproses', 'selesai', 'dibatalkan')\nRETURNING id, customer_name, service, status, total;",
+        "options": {
+          "queryReplacement": "={{ [$('Parse Command').item.json.orderId, $('Parse Command').item.json.newStatus] }}"
+        }
+      },
+      "name": "PG Ubah Status",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1260,
+        700
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GANTI_CREDENTIAL_ID",
+          "name": "Postgres appdb"
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://app:3000/api/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ message: $('Parse Command').item.json.text, history: $('Parse Command').item.json.history || [] }) }}",
+        "options": {
+          "timeout": 25000
+        }
+      },
+      "name": "Tanya AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1260,
+        840
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const staticData = (() => { try { return $getWorkflowStaticData('global'); } catch (e) { return {}; } })();\nif (!staticData.chats) staticData.chats = {};\nconst res = $json || {};\nconst p = $('Parse Command').item.json;\nconst chatId = p.chatId;\nconst chatKey = p.chatKey || String(chatId);\nconst ctx = staticData.chats[chatKey] || { lastOrderId: '', history: [] };\nlet text = 'Maaf, layanan AI sedang tidak tersedia. Coba lagi beberapa saat.';\nif (res.success && res.data && res.data.reply) text = res.data.reply;\nelse if (res.message) text = 'Maaf, ' + res.message;\nif (res.success && res.data && res.data.order && res.data.order.id) ctx.lastOrderId = String(res.data.order.id);\nconst hist = Array.isArray(p.history) ? p.history.slice(-8) : [];\nif (p.text) {\n  hist.push({ role: 'user', text: String(p.text).slice(0, 800) });\n  hist.push({ role: 'model', text: String(text).slice(0, 800) });\n}\nctx.history = hist.slice(-8);\nstaticData.chats[chatKey] = ctx;\nreturn { json: { source: 'ai', chatId, text } };"
+      },
+      "name": "Parse Balasan AI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        840
+      ]
     }
   ],
   "connections": {
-    "Webhook Notifikasi": { "main": [[{ "node": "Config", "type": "main", "index": 0 }]] },
-    "Telegram Trigger": { "main": [[{ "node": "Config", "type": "main", "index": 0 }]] },
-    "Config": { "main": [[{ "node": "Dari Telegram?", "type": "main", "index": 0 }]] },
-    "Dari Telegram?": {
+    "Webhook Notifikasi": {
       "main": [
-        [{ "node": "Parse Command", "type": "main", "index": 0 }],
-        [{ "node": "Normalize Event", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
-    "Normalize Event": { "main": [[{ "node": "Secret valid?", "type": "main", "index": 0 }]] },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Dari Telegram?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dari Telegram?": {
+      "main": [
+        [
+          {
+            "node": "Parse Command",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Event": {
+      "main": [
+        [
+          {
+            "node": "Secret valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Secret valid?": {
       "main": [
-        [{ "node": "Simpan Order", "type": "main", "index": 0 }],
+        [
+          {
+            "node": "Simpan Order",
+            "type": "main",
+            "index": 0
+          }
+        ],
         []
       ]
     },
-    "Simpan Order": { "main": [[{ "node": "Format Pesan (Shared)", "type": "main", "index": 0 }]] },
-    "Parse Command": { "main": [[{ "node": "Routing Command", "type": "main", "index": 0 }]] },
-    "Routing Command": {
+    "Simpan Order": {
       "main": [
-        [{ "node": "PG Detail Pesanan", "type": "main", "index": 0 }],
-        [{ "node": "PG Daftar Pesanan", "type": "main", "index": 0 }],
-        [{ "node": "PG Ringkasan", "type": "main", "index": 0 }],
-        [{ "node": "PG Cek Produk", "type": "main", "index": 0 }],
-        [{ "node": "Format Pesan (Shared)", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Format Pesan (Shared)",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
-    "PG Detail Pesanan": { "main": [[{ "node": "Format Pesan (Shared)", "type": "main", "index": 0 }]] },
-    "PG Daftar Pesanan": { "main": [[{ "node": "Format Pesan (Shared)", "type": "main", "index": 0 }]] },
-    "PG Ringkasan": { "main": [[{ "node": "Format Pesan (Shared)", "type": "main", "index": 0 }]] },
-    "PG Cek Produk": { "main": [[{ "node": "Format Pesan (Shared)", "type": "main", "index": 0 }]] },
-    "Format Pesan (Shared)": { "main": [[{ "node": "Kirim Telegram", "type": "main", "index": 0 }]] }
+    "Parse Command": {
+      "main": [
+        [
+          {
+            "node": "Routing Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Routing Command": {
+      "main": [
+        [
+          {
+            "node": "PG Detail Pesanan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PG Daftar Pesanan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PG Ringkasan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PG Cek Produk",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PG Ubah Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tanya AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Pesan (Shared)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG Detail Pesanan": {
+      "main": [
+        [
+          {
+            "node": "Format Pesan (Shared)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG Daftar Pesanan": {
+      "main": [
+        [
+          {
+            "node": "Format Pesan (Shared)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG Ringkasan": {
+      "main": [
+        [
+          {
+            "node": "Format Pesan (Shared)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG Cek Produk": {
+      "main": [
+        [
+          {
+            "node": "Format Pesan (Shared)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Pesan (Shared)": {
+      "main": [
+        [
+          {
+            "node": "Kirim Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG Ubah Status": {
+      "main": [
+        [
+          {
+            "node": "Format Pesan (Shared)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tanya AI": {
+      "main": [
+        [
+          {
+            "node": "Parse Balasan AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Balasan AI": {
+      "main": [
+        [
+          {
+            "node": "Format Pesan (Shared)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
   "active": false,
-  "settings": { "executionOrder": "v1", "timezone": "Asia/Jakarta" },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
   "tags": []
 }

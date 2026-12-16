@@ -6,5 +6,7 @@ router.get('/', controller.renderHome);
 router.get('/admin/login', adminAuth.loginPage);
 router.post('/admin/login', adminAuth.login);
 router.post('/admin/logout', adminAuth.logout);
+router.get('/admin', adminAuth.requireAdminPage, controller.renderAdmin);
+router.get('/admin.html', adminAuth.requireAdminPage, controller.renderAdmin);
 router.get('/admin/produk', adminAuth.requireAdminPage, controller.renderAdmin);
 module.exports = router;

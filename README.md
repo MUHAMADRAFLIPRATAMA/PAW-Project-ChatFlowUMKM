@@ -187,7 +187,7 @@ Pengujian mencakup daftar produk, pesan kosong, tipe pesan yang salah, pesan mel
 2. Activity
 <img width="1250" height="1033" alt="VLDBJ-D03BvNwd_miHpGtka145HxM5L2skMm9-GaRcBc5SrusgsK7uyd3wW4Iow9ClRtiB-vIu9HihEmUmZEKQpfvRuMFhASNnuPsuXklHgUoAB9yBp_jH_Mgx5dlRhPas_HLMpX42H07qEJ3LGKJKRBWcax5sNVjjWj1OQ0hkkPJKk6tvo47Eok5md3sEUEYj9WOcZGWoEFhcThz7i6QX" src="https://github.com/user-attachments/assets/e4ce25d5-b8e3-4035-a70f-f80e1f7ab793" />
 
-3.Sequence
+3. Sequence
 <img width="815" height="689" alt="ZPDDRnf138RlA-r_i3XKuO1opw4A2QW7IeLASujK6N0MTxwsundH_VVrB5_HYbIzBAlXUUtNxtWV9M5CsLcOFmVdA6xfvvf-P_BwCcDi8hgwmfo2psv3iQx4i6zHZo6IjC4BBKa46teY6mxJ6CC1KinKLwhRfX1Xj2ALMXu12ZpbhbIv_6FHP7XPBfQl_cv5_bT6E-x1SbPNcv3z3cC7es" src="https://github.com/user-attachments/assets/0764ffe9-4996-4a11-a764-ae28017a58b8" />
 
 4. Class

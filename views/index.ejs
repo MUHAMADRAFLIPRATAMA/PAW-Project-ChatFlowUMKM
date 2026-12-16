@@ -158,7 +158,30 @@
     window.changeQuantity = (index, amount) => { cart[index].quantity += amount; if (cart[index].quantity <= 0) cart.splice(index, 1); renderCart(); };
     window.removeItem = index => { cart.splice(index, 1); renderCart(); };
     document.getElementById('calculate').onclick = () => { cart = [...document.querySelectorAll('.quantity')].filter(input => Number(input.value) > 0).map(input => ({ name: input.dataset.name, price: Number(input.dataset.price), quantity: Number(input.value) })); if (!cart.length) return alert('Pilih minimal satu makanan.'); document.getElementById('cart').classList.remove('hidden'); document.getElementById('result').innerHTML = ''; renderCart(); };
-    document.getElementById('continueOrder').onclick = () => { if (!cart.length) return alert('Keranjang masih kosong.'); document.getElementById('result').innerHTML = `<div class="result">Pesanan dikonfirmasi. Total: <strong>Rp ${cart.reduce((total, item) => total + item.price * item.quantity, 0).toLocaleString('id-ID')}</strong><br><small>Silakan lanjut ke proses pembayaran atau hubungi penjual.</small></div>`; };
+    document.getElementById('continueOrder').onclick = async () => {
+      if (!cart.length) return alert('Keranjang masih kosong.');
+      const button = document.getElementById('continueOrder');
+      const resultBox = document.getElementById('result');
+      const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      button.disabled = true;
+      button.textContent = 'Mengirim pesanan...';
+      resultBox.innerHTML = '';
+      try {
+        const response = await fetch('/api/pesanan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items: cart })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || 'Gagal mengirim pesanan.');
+        resultBox.innerHTML = `<div class="result">Pesanan dikonfirmasi. Total: <strong>Rp ${total.toLocaleString('id-ID')}</strong><br><small>Penjual sudah diberi tahu lewat Telegram.</small></div>`;
+      } catch (error) {
+        resultBox.innerHTML = `<div class="result" style="background:rgba(248,113,113,.2);color:#fecaca">${error.message}</div>`;
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Lanjutkan pemesanan';
+      }
+    };
   </script>
 </body>
 </html>

@@ -1,0 +1,85 @@
+{
+  "name": "ChatFlow UMKM - Notifikasi Pesanan ke Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "order",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "c1000000-0000-4000-8000-000000000001",
+      "name": "Pesanan Masuk",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "c1000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1000000-0000-4000-8000-000000000091",
+              "name": "sellerChatId",
+              "value": "GANTI_CHAT_ID_PENJUAL",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c1000000-0000-4000-8000-000000000002",
+      "name": "Atur Chat",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $('Pesanan Masuk').item.json.body || {};\nconst items = Array.isArray(body.items) ? body.items : [];\nconst total = Number(body.total) || items.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 0), 0);\nconst lines = items.map(i => `- ${i.name} x${i.quantity} = Rp ${((Number(i.price) || 0) * (Number(i.quantity) || 0)).toLocaleString('id-ID')}`);\nconst waktu = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });\nlet text = 'PESANAN BARU\\n\\n' + (lines.length ? lines.join('\\n') : '(tanpa item)') + `\\n\\nTotal: Rp ${total.toLocaleString('id-ID')}\\nWaktu: ${waktu}`;\nif (body.customer) text += `\\nPelanggan: ${body.customer}`;\nif (body.note) text += `\\nCatatan: ${body.note}`;\nreturn [{ json: { chatId: $input.first().json.sellerChatId, text } }];"
+      },
+      "id": "c1000000-0000-4000-8000-000000000003",
+      "name": "Format Pesanan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {}
+      },
+      "id": "c1000000-0000-4000-8000-000000000004",
+      "name": "Kirim Notifikasi",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [680, 0]
+    }
+  ],
+  "connections": {
+    "Pesanan Masuk": {
+      "main": [
+        [{ "node": "Atur Chat", "type": "main", "index": 0 }]
+      ]
+    },
+    "Atur Chat": {
+      "main": [
+        [{ "node": "Format Pesanan", "type": "main", "index": 0 }]
+      ]
+    },
+    "Format Pesanan": {
+      "main": [
+        [{ "node": "Kirim Notifikasi", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

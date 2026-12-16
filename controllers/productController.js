@@ -51,3 +51,38 @@ exports.calculateOrder = (req, res) => {
   const items = (req.body.items || []).map(item => ({ ...item, subtotal: item.price * item.quantity }));
   res.json({ items, total: items.reduce((sum, item) => sum + item.subtotal, 0) });
 };
+exports.createOrder = async (req, res) => {
+  const items = (req.body.items || [])
+    .map(item => ({ name: String(item.name || ''), price: Number(item.price) || 0, quantity: Number(item.quantity) || 0 }))
+    .filter(item => item.name && item.price >= 0 && item.quantity > 0);
+
+  if (!items.length) return res.status(400).json({ success: false, message: 'Keranjang kosong atau tidak valid.' });
+
+  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const order = {
+    items,
+    total,
+    customer: String(req.body.customer || '').slice(0, 100),
+    note: String(req.body.note || '').slice(0, 300),
+    createdAt: new Date().toISOString()
+  };
+
+  const webhook = process.env.N8N_ORDER_WEBHOOK_URL;
+  let notified = false;
+
+  if (webhook) {
+    try {
+      const response = await fetch(webhook, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(order),
+        signal: AbortSignal.timeout(Number(process.env.N8N_ORDER_TIMEOUT_MS) || 5000)
+      });
+      notified = response.ok;
+    } catch (error) {
+      notified = false;
+    }
+  }
+
+  res.json({ success: true, data: { ...order, notified } });
+};

@@ -10,4 +10,5 @@ router.post('/produk', adminAuth.requireAdmin, uploadImage.single('image'), cont
 router.put('/produk/:id', adminAuth.requireAdmin, uploadImage.single('image'), controller.updateProduct);
 router.delete('/produk/:id', adminAuth.requireAdmin, controller.deleteProduct);
 router.post('/pesanan/hitung', controller.calculateOrder);
+router.post('/pesanan', controller.createOrder);
 module.exports = router;

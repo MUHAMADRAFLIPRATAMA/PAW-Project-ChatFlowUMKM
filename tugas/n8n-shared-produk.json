@@ -1,0 +1,50 @@
+{
+  "name": "SHARED - Ambil Produk",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "e2000000-0000-4000-8000-000000000001",
+      "name": "Input",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT name, category, price FROM products ORDER BY id;",
+        "options": {}
+      },
+      "id": "e2000000-0000-4000-8000-000000000002",
+      "name": "Query Postgres",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r && r.name);\nconst lines = rows.map((r, i) => `${i + 1}. ${r.name} - ${r.category} - Rp ${Number(r.price).toLocaleString('id-ID')}`);\nconst text = rows.length ? 'Produk tersedia (dari database):\\n' + lines.join('\\n') : 'Belum ada produk yang terdaftar pada katalog.';\nreturn [{ json: { count: rows.length, text } }];"
+      },
+      "id": "e2000000-0000-4000-8000-000000000003",
+      "name": "Format Produk",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 0]
+    }
+  ],
+  "connections": {
+    "Input": {
+      "main": [
+        [{ "node": "Query Postgres", "type": "main", "index": 0 }]
+      ]
+    },
+    "Query Postgres": {
+      "main": [
+        [{ "node": "Format Produk", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}

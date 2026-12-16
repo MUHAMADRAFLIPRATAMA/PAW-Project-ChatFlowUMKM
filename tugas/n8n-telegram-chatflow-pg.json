@@ -1,0 +1,184 @@
+{
+  "name": "ChatFlow UMKM - Telegram (Postgres Stok + Web Chat)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": ["message"],
+        "additionalFields": {}
+      },
+      "id": "d1000000-0000-4000-8000-000000000001",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [0, 0],
+      "webhookId": "d1000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = $input.first().json.message || {};\nreturn [{ json: {\n  chatId: (msg.chat && msg.chat.id) || '',\n  text: (msg.text || '').toString().trim(),\n  baseUrl: 'https://paw.serverrafli.my.id'\n} }];"
+      },
+      "id": "d1000000-0000-4000-8000-000000000002",
+      "name": "Ambil Pesan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst intent = /(stok|stock|tersedia|ketersediaan|sisa|ready|ada\\s*(barang|produk)?)/i.test(d.text) ? 'stok' : 'chat';\nreturn [{ json: { ...d, intent } }];"
+      },
+      "id": "d1000000-0000-4000-8000-000000000003",
+      "name": "Deteksi Intent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "stok",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "stok"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "d1000000-0000-4000-8000-000000000004",
+      "name": "Switch Intent",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [660, 0]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT name, category, price FROM products ORDER BY id;",
+        "options": {}
+      },
+      "id": "d1000000-0000-4000-8000-000000000005",
+      "name": "Query Postgres (Stok)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [900, -160]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r && r.name);\nconst chatId = $('Deteksi Intent').item.json.chatId;\nif (!rows.length) {\n  return [{ json: { chatId, reply: 'Belum ada produk yang terdaftar pada katalog.' } }];\n}\nconst lines = rows.map((r, i) => `${i + 1}. ${r.name} - ${r.category} - Rp ${Number(r.price).toLocaleString('id-ID')}`);\nreturn [{ json: { chatId, reply: 'Produk tersedia (dari database):\\n' + lines.join('\\n') } }];"
+      },
+      "id": "d1000000-0000-4000-8000-000000000006",
+      "name": "Format Stok",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1120, -160]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Deteksi Intent').item.json.baseUrl }}/api/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ message: $('Deteksi Intent').item.json.text }) }}",
+        "options": {}
+      },
+      "id": "d1000000-0000-4000-8000-000000000007",
+      "name": "POST Chat AI (Web)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 160]
+    },
+    {
+      "parameters": {
+        "jsCode": "const res = $input.first().json || {};\nconst chatId = $('Deteksi Intent').item.json.chatId;\nif (res.success && res.data && res.data.reply) {\n  return [{ json: { chatId, reply: res.data.reply } }];\n}\nreturn [{ json: { chatId, reply: res.message || 'Layanan AI sedang bermasalah. Silakan coba lagi.' } }];"
+      },
+      "id": "d1000000-0000-4000-8000-000000000008",
+      "name": "Format Jawaban AI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1120, 160]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.reply }}",
+        "additionalFields": {}
+      },
+      "id": "d1000000-0000-4000-8000-000000000009",
+      "name": "Kirim ke Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1380, 0]
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [{ "node": "Ambil Pesan", "type": "main", "index": 0 }]
+      ]
+    },
+    "Ambil Pesan": {
+      "main": [
+        [{ "node": "Deteksi Intent", "type": "main", "index": 0 }]
+      ]
+    },
+    "Deteksi Intent": {
+      "main": [
+        [{ "node": "Switch Intent", "type": "main", "index": 0 }]
+      ]
+    },
+    "Switch Intent": {
+      "main": [
+        [{ "node": "Query Postgres (Stok)", "type": "main", "index": 0 }],
+        [{ "node": "POST Chat AI (Web)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Query Postgres (Stok)": {
+      "main": [
+        [{ "node": "Format Stok", "type": "main", "index": 0 }]
+      ]
+    },
+    "POST Chat AI (Web)": {
+      "main": [
+        [{ "node": "Format Jawaban AI", "type": "main", "index": 0 }]
+      ]
+    },
+    "Format Stok": {
+      "main": [
+        [{ "node": "Kirim ke Telegram", "type": "main", "index": 0 }]
+      ]
+    },
+    "Format Jawaban AI": {
+      "main": [
+        [{ "node": "Kirim ke Telegram", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

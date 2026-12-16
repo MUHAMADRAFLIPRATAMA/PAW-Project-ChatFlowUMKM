@@ -1,0 +1,284 @@
+{
+  "name": "ChatFlow UMKM - Telegram + Web Order (Postgres, satu workflow)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": ["message"],
+        "additionalFields": {}
+      },
+      "id": "f1000000-0000-4000-8000-000000000001",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [0, -260],
+      "webhookId": "f1000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = $input.first().json.message || {};\nreturn [{ json: {\n  chatId: (msg.chat && msg.chat.id) || '',\n  text: (msg.text || '').toString().trim(),\n  baseUrl: 'https://paw.serverrafli.my.id'\n} }];"
+      },
+      "id": "f1000000-0000-4000-8000-000000000002",
+      "name": "Ambil Pesan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, -260]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst intent = /(stok|stock|tersedia|ketersediaan|sisa|ready|ada\\s*(barang|produk)?)/i.test(d.text) ? 'stok' : 'chat';\nreturn [{ json: { ...d, intent } }];"
+      },
+      "id": "f1000000-0000-4000-8000-000000000003",
+      "name": "Deteksi Intent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, -260]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "stok",
+                    "operator": { "type": "string", "operation": "equals" }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "stok"
+            }
+          ]
+        },
+        "options": { "fallbackOutput": "extra" }
+      },
+      "id": "f1000000-0000-4000-8000-000000000004",
+      "name": "Switch Intent",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [660, -260]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT name, category, price FROM products ORDER BY id;",
+        "options": {}
+      },
+      "id": "f1000000-0000-4000-8000-000000000005",
+      "name": "Query Postgres (Stok)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [920, -420]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r && r.name);\nconst chatId = $('Deteksi Intent').item.json.chatId;\nif (!rows.length) {\n  return [{ json: { chatId, reply: 'Belum ada produk yang terdaftar pada katalog.' } }];\n}\nconst lines = rows.map((r, i) => `${i + 1}. ${r.name} - ${r.category} - Rp ${Number(r.price).toLocaleString('id-ID')}`);\nreturn [{ json: { chatId, reply: 'Produk tersedia (dari database):\\n' + lines.join('\\n') } }];"
+      },
+      "id": "f1000000-0000-4000-8000-000000000006",
+      "name": "Format Stok",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1140, -420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Deteksi Intent').item.json.baseUrl }}/api/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ message: $('Deteksi Intent').item.json.text }) }}",
+        "options": {}
+      },
+      "id": "f1000000-0000-4000-8000-000000000007",
+      "name": "POST Chat AI (Web)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [920, -100]
+    },
+    {
+      "parameters": {
+        "jsCode": "const res = $input.first().json || {};\nconst chatId = $('Deteksi Intent').item.json.chatId;\nif (res.success && res.data && res.data.reply) {\n  return [{ json: { chatId, reply: res.data.reply } }];\n}\nreturn [{ json: { chatId, reply: res.message || 'Layanan AI sedang bermasalah. Silakan coba lagi.' } }];"
+      },
+      "id": "f1000000-0000-4000-8000-000000000008",
+      "name": "Format Jawaban AI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1140, -100]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.reply }}",
+        "additionalFields": {}
+      },
+      "id": "f1000000-0000-4000-8000-000000000009",
+      "name": "Kirim ke Telegram (Bot)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1400, -260]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "order",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "f1000000-0000-4000-8000-000000000010",
+      "name": "Pesanan Masuk",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 220],
+      "webhookId": "f1000000-0000-4000-8000-000000000010"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1000000-0000-4000-8000-000000000091",
+              "name": "sellerChatId",
+              "value": "GANTI_CHAT_ID_PENJUAL",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f1000000-0000-4000-8000-000000000011",
+      "name": "Atur Chat Penjual",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 220]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $('Pesanan Masuk').item.json.body || {};\nconst items = Array.isArray(body.items) ? body.items : [];\nconst total = Number(body.total) || items.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 0), 0);\nconst lines = items.map(i => `- ${i.name} x${i.quantity} = Rp ${((Number(i.price) || 0) * (Number(i.quantity) || 0)).toLocaleString('id-ID')}`);\nconst waktu = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });\nlet text = 'PESANAN BARU\\n\\n' + (lines.length ? lines.join('\\n') : '(tanpa item)') + `\\n\\nTotal: Rp ${total.toLocaleString('id-ID')}\\nWaktu: ${waktu}`;\nif (body.customer) text += `\\nPelanggan: ${body.customer}`;\nif (body.note) text += `\\nCatatan: ${body.note}`;\nconst chatId = $input.first().json.sellerChatId;\nconst orderRef = 'ORD-' + Date.now();\nconst esc = (s) => String(s).replace(/'/g, \"''\");\nconst payload = esc(JSON.stringify(body));\nconst insertSql = `INSERT INTO public.orders (order_ref, total, payload) VALUES ('${esc(orderRef)}', ${Number(total) || 0}, '${payload}'::jsonb);`;\nreturn [{ json: { chatId, text, orderRef, total, insertSql } }];"
+      },
+      "id": "f1000000-0000-4000-8000-000000000012",
+      "name": "Format Pesanan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 220]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "CREATE TABLE IF NOT EXISTS public.orders (\n  id serial PRIMARY KEY,\n  order_ref text,\n  total numeric,\n  payload jsonb,\n  created_at timestamptz DEFAULT now()\n);",
+        "options": {}
+      },
+      "id": "f1000000-0000-4000-8000-000000000013",
+      "name": "Buat Tabel Order",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [660, 220]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $('Format Pesanan').item.json.insertSql }}",
+        "options": {}
+      },
+      "id": "f1000000-0000-4000-8000-000000000014",
+      "name": "Simpan Order",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [880, 220]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Format Pesanan').item.json.chatId }}",
+        "text": "={{ $('Format Pesanan').item.json.text }}",
+        "additionalFields": {}
+      },
+      "id": "f1000000-0000-4000-8000-000000000015",
+      "name": "Kirim Notifikasi (Order)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1100, 220]
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [{ "node": "Ambil Pesan", "type": "main", "index": 0 }]
+      ]
+    },
+    "Ambil Pesan": {
+      "main": [
+        [{ "node": "Deteksi Intent", "type": "main", "index": 0 }]
+      ]
+    },
+    "Deteksi Intent": {
+      "main": [
+        [{ "node": "Switch Intent", "type": "main", "index": 0 }]
+      ]
+    },
+    "Switch Intent": {
+      "main": [
+        [{ "node": "Query Postgres (Stok)", "type": "main", "index": 0 }],
+        [{ "node": "POST Chat AI (Web)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Query Postgres (Stok)": {
+      "main": [
+        [{ "node": "Format Stok", "type": "main", "index": 0 }]
+      ]
+    },
+    "POST Chat AI (Web)": {
+      "main": [
+        [{ "node": "Format Jawaban AI", "type": "main", "index": 0 }]
+      ]
+    },
+    "Format Stok": {
+      "main": [
+        [{ "node": "Kirim ke Telegram (Bot)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Format Jawaban AI": {
+      "main": [
+        [{ "node": "Kirim ke Telegram (Bot)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Pesanan Masuk": {
+      "main": [
+        [{ "node": "Atur Chat Penjual", "type": "main", "index": 0 }]
+      ]
+    },
+    "Atur Chat Penjual": {
+      "main": [
+        [{ "node": "Format Pesanan", "type": "main", "index": 0 }]
+      ]
+    },
+    "Format Pesanan": {
+      "main": [
+        [{ "node": "Buat Tabel Order", "type": "main", "index": 0 }]
+      ]
+    },
+    "Buat Tabel Order": {
+      "main": [
+        [{ "node": "Simpan Order", "type": "main", "index": 0 }]
+      ]
+    },
+    "Simpan Order": {
+      "main": [
+        [{ "node": "Kirim Notifikasi (Order)", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}

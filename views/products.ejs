@@ -4,35 +4,39 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kelola Produk</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; background: #eef4f9; color: #10243d; font-family: Arial, sans-serif; }
-    header { height: 91px; padding: 6px max(6%, 40px); color: white; background: linear-gradient(110deg, #24536d, #087d4d); }
-    header h1 { margin: 0 0 8px; font-size: 20px; font-weight: 400; }
-    header p { margin: 0; font-size: 16px; }
-    main { display: grid; grid-template-columns: 360px 1fr; gap: 22px; max-width: 1180px; margin: -34px auto 0; padding: 0 16px 40px; }
-    .card { padding: 22px; background: white; border: 1px solid #d6e1eb; border-radius: 18px; box-shadow: 0 14px 28px rgba(34, 63, 88, .08); }
-    h2 { margin: 0 0 20px; color: #214a78; font-size: 25px; }
-    label { display: block; margin: 0 0 7px; font-weight: 700; }
-    input, select, textarea { width: 100%; margin-bottom: 13px; padding: 11px 12px; border: 1px solid #bfcee0; border-radius: 12px; color: #172b43; font: inherit; }
-    textarea { min-height: 78px; resize: vertical; }
-    button { border: 0; border-radius: 13px; padding: 13px 16px; color: white; background: #264d79; font-weight: 700; cursor: pointer; }
-    form button { width: 100%; }
-    .reload { float: right; padding: 13px 18px; color: #172b43; background: #ffbb0d; }
-    .products { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .product { display: flex; min-height: 292px; flex-direction: column; padding: 16px; border: 1px solid #d2deeb; border-radius: 16px; }
-    .product img { width: 100%; height: 105px; margin-bottom: 12px; border-radius: 10px; object-fit: cover; }
-    .category { color: #64748b; font-size: 14px; }
-    .product h3 { margin: 12px 0 7px; color: #174778; font-size: 18px; }
-    .product p { min-height: 38px; margin: 0 0 12px; font-size: 14px; }
-    .price { margin-top: auto; color: #087d4d; font-size: 21px; font-weight: 700; }
-    .actions { margin-top: 12px; display: flex; gap: 8px; }
-    .actions button { padding: 10px 16px; background: #b51d25; }
-    .actions .edit { background: #264d79; }
-    .empty { color: #64748b; }
-    @media (max-width: 850px) { main { grid-template-columns: 1fr; margin-top: 20px; } .products { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 520px) { .products { grid-template-columns: 1fr; } header { padding-left: 20px; } }
-  </style>
+   <style>
+     :root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #18332d; background: #f4f6ef; }
+     * { box-sizing: border-box; }
+     body { margin: 0; background: #f4f6ef; color: #18332d; }
+     header { position: relative; padding: 34px max(6%, 28px) 74px; color: #f7fbf5; background: linear-gradient(120deg, #173b32, #2d6652); }
+     header h1 { margin: 0 0 8px; font-size: 25px; letter-spacing: -.04em; }
+     header p { margin: 0; color: #c3d8c9; font-size: 14px; }
+     header form { position: absolute; top: 32px; right: max(6%, 28px); }
+     main { display: grid; grid-template-columns: 320px 1fr; gap: 22px; max-width: 1180px; margin: -38px auto 0; padding: 0 16px 48px; position: relative; }
+     .card { padding: 24px; background: #fff; border: 1px solid #e1e7dc; border-radius: 20px; box-shadow: 0 18px 40px rgba(32, 61, 45, .08); }
+     h2 { margin: 0 0 20px; color: #1b4a3b; font-size: 24px; letter-spacing: -.04em; }
+     label { display: block; margin: 0 0 7px; color: #496257; font-size: 13px; font-weight: 750; }
+     input, select, textarea { width: 100%; margin-bottom: 15px; padding: 12px 13px; border: 1px solid #d5dfd3; border-radius: 11px; color: #18332d; background: #fbfcf9; font: inherit; }
+     input:focus, textarea:focus { outline: 0; border-color: #739e62; box-shadow: 0 0 0 3px rgba(115,158,98,.13); }
+     textarea { min-height: 78px; resize: vertical; }
+     button { border: 0; border-radius: 11px; padding: 12px 16px; color: #17352d; background: #d6f36b; font-weight: 800; cursor: pointer; }
+     form button { width: 100%; }
+     header button { color: #f7fbf5; background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.2); }
+     .reload { float: right; padding: 10px 14px; color: #29463b; background: #edf4d1; }
+     .products { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+     .product { display: flex; min-height: 292px; flex-direction: column; padding: 13px; border: 1px solid #e2e9df; border-radius: 16px; background: #fcfdfb; }
+     .product img { width: 100%; height: 118px; margin-bottom: 13px; border-radius: 11px; object-fit: cover; }
+     .category { color: #789083; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+     .product h3 { margin: 9px 0 7px; color: #1b4a3b; font-size: 17px; }
+     .product p { min-height: 38px; margin: 0 0 12px; color: #718178; font-size: 13px; }
+     .price { margin-top: auto; color: #39704e; font-size: 19px; font-weight: 800; }
+     .actions { margin-top: 12px; display: flex; gap: 8px; }
+     .actions button { flex: 1; padding: 10px 12px; background: #f4b6a8; color: #713628; }
+     .actions .edit { background: #e8f0d0; color: #315d40; }
+     .empty { color: #718178; }
+     @media (max-width: 850px) { main { grid-template-columns: 1fr; margin-top: 20px; } .products { grid-template-columns: repeat(2, 1fr); } }
+     @media (max-width: 520px) { .products { grid-template-columns: 1fr; } header { padding-left: 20px; padding-right: 20px; } header form { right: 20px; } }
+   </style>
 </head>
 <body>
   <header><h1>ChatFlow UMKM</h1><p>Frontend sederhana untuk mengelola katalog produk.</p><form method="post" action="/admin/logout"><button type="submit">Keluar</button></form></header>
